@@ -2,10 +2,15 @@ from contextlib import asynccontextmanager
 from typing import AsyncIterator
 
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 from redis.asyncio import Redis
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.api.health import router as health_router
+from app.api.v1.auth import router as auth_router
 from app.api.v1.events import router as events_router
+from app.api.v1.issues import router as issues_router
+from app.api.v1.orgs import router as orgs_router
 from app.core.config import Settings, get_settings
 from app.database.session import create_engine_and_sessionmaker
 from app.repositories.api_key_repo import SqlAlchemyApiKeyStore
@@ -16,6 +21,7 @@ def create_app(
     settings: Settings | None = None,
     redis_client: Redis | None = None,
     api_key_store: ApiKeyStore | None = None,
+    session_factory: async_sessionmaker[AsyncSession] | None = None,
 ) -> FastAPI:
     resolved_settings = settings or get_settings()
 
@@ -25,13 +31,16 @@ def create_app(
         engine = None
         app.state.settings = resolved_settings
 
-        if api_key_store is not None:
+        if session_factory is not None:
+            app.state.db_session_factory = session_factory
+            app.state.api_key_store = api_key_store or SqlAlchemyApiKeyStore(session_factory)
+        elif api_key_store is not None:
             app.state.api_key_store = api_key_store
         else:
-            engine, session_factory = create_engine_and_sessionmaker(resolved_settings.database_url)
+            engine, created_factory = create_engine_and_sessionmaker(resolved_settings.database_url)
             app.state.db_engine = engine
-            app.state.db_session_factory = session_factory
-            app.state.api_key_store = SqlAlchemyApiKeyStore(session_factory)
+            app.state.db_session_factory = created_factory
+            app.state.api_key_store = SqlAlchemyApiKeyStore(created_factory)
 
         app.state.redis = redis_client or Redis.from_url(
             resolved_settings.redis_url,
@@ -50,7 +59,17 @@ def create_app(
         version="0.1.0",
         lifespan=lifespan,
     )
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=resolved_settings.cors_origins,
+        allow_credentials=True,
+        allow_methods=["*"],
+        allow_headers=["*"],
+    )
     app.include_router(health_router)
+    app.include_router(auth_router)
+    app.include_router(orgs_router)
+    app.include_router(issues_router)
     app.include_router(events_router)
     return app
 

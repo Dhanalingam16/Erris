@@ -18,6 +18,9 @@ class Settings(BaseSettings):
     ingest_dlq_key: str = "erris:ingest:dlq"
 
     api_key_pepper: str = "dev-pepper-change-in-production"
+    jwt_secret_key: str = "dev-jwt-secret-change-in-production-32bytes"
+    jwt_access_token_expire_minutes: int = 60
+    cors_origins: list[str] = ["http://localhost:3000"]
 
     ingest_max_event_bytes: int = 65_536
     ingest_max_batch_bytes: int = 524_288
