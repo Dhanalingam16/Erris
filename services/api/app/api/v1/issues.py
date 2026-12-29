@@ -8,7 +8,7 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.auth import User
-from app.models.operations import Integration
+from app.models.operations import Alert, Integration
 from app.models.telemetry import Event, Issue, IssueActivity, Release
 from app.security.auth import get_current_user, get_db, record_audit_log, require_project_access
 from app.services.ai_debugger import (
@@ -110,6 +110,31 @@ class CreatePullRequestBody(BaseModel):
     head_branch: str = Field(min_length=1, max_length=120)
     base_branch: str | None = Field(default=None, max_length=120)
     authorized: bool = False
+
+
+class CreateAlertRequest(BaseModel):
+    name: str = Field(min_length=2, max_length=120)
+    rule_type: str = Field(pattern="^(new_issue|spike|regression)$")
+    threshold_config: dict[str, Any] = Field(default_factory=dict)
+    channels: dict[str, Any] = Field(default_factory=dict)
+    is_enabled: bool = True
+
+
+class UpdateAlertRequest(BaseModel):
+    is_enabled: bool | None = None
+    channels: dict[str, Any] | None = None
+    threshold_config: dict[str, Any] | None = None
+
+
+class AlertOut(BaseModel):
+    id: UUID
+    name: str
+    rule_type: str
+    threshold_config: dict[str, Any]
+    channels: dict[str, Any]
+    is_enabled: bool
+    last_triggered_at: datetime | None
+    created_at: datetime
 
 
 @router.get("/issues", response_model=list[IssueOut])
@@ -722,3 +747,120 @@ async def create_github_pr_for_issue(
     )
     await db.commit()
     return pr
+
+
+@router.get("/alerts", response_model=list[AlertOut])
+async def list_alerts(
+    project_id: UUID,
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> list[AlertOut]:
+    project, _ = await require_project_access(project_id, user, db)
+    rows = (
+        await db.scalars(
+            select(Alert).where(Alert.project_id == project.id).order_by(Alert.created_at.desc())
+        )
+    ).all()
+    return [
+        AlertOut(
+            id=a.id,
+            name=a.name,
+            rule_type=a.rule_type,
+            threshold_config=a.threshold_config,
+            channels=a.channels,
+            is_enabled=a.is_enabled,
+            last_triggered_at=a.last_triggered_at,
+            created_at=a.created_at,
+        )
+        for a in rows
+    ]
+
+
+@router.post("/alerts", response_model=AlertOut, status_code=status.HTTP_201_CREATED)
+async def create_alert(
+    project_id: UUID,
+    body: CreateAlertRequest,
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> AlertOut:
+    project, _ = await require_project_access(project_id, user, db, allowed_roles=("owner", "admin"))
+    alert = Alert(
+        project_id=project.id,
+        name=body.name.strip(),
+        rule_type=body.rule_type,
+        threshold_config=body.threshold_config,
+        channels=body.channels,
+        is_enabled=body.is_enabled,
+    )
+    db.add(alert)
+    await db.flush()
+    await record_audit_log(
+        db=db,
+        organization_id=project.organization_id,
+        actor_user_id=user.id,
+        action="alert.created",
+        resource_type="alert",
+        resource_id=str(alert.id),
+        metadata={"rule_type": body.rule_type},
+    )
+    await db.commit()
+    await db.refresh(alert)
+    return AlertOut(
+        id=alert.id,
+        name=alert.name,
+        rule_type=alert.rule_type,
+        threshold_config=alert.threshold_config,
+        channels=alert.channels,
+        is_enabled=alert.is_enabled,
+        last_triggered_at=alert.last_triggered_at,
+        created_at=alert.created_at,
+    )
+
+
+@router.patch("/alerts/{alert_id}", response_model=AlertOut)
+async def update_alert(
+    project_id: UUID,
+    alert_id: UUID,
+    body: UpdateAlertRequest,
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> AlertOut:
+    project, _ = await require_project_access(project_id, user, db, allowed_roles=("owner", "admin"))
+    alert = await db.scalar(select(Alert).where(Alert.id == alert_id, Alert.project_id == project.id))
+    if alert is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Alert rule not found")
+
+    if body.is_enabled is not None:
+        alert.is_enabled = body.is_enabled
+    if body.channels is not None:
+        alert.channels = body.channels
+    if body.threshold_config is not None:
+        alert.threshold_config = body.threshold_config
+
+    await db.commit()
+    await db.refresh(alert)
+    return AlertOut(
+        id=alert.id,
+        name=alert.name,
+        rule_type=alert.rule_type,
+        threshold_config=alert.threshold_config,
+        channels=alert.channels,
+        is_enabled=alert.is_enabled,
+        last_triggered_at=alert.last_triggered_at,
+        created_at=alert.created_at,
+    )
+
+
+@router.delete("/alerts/{alert_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_alert(
+    project_id: UUID,
+    alert_id: UUID,
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> None:
+    project, _ = await require_project_access(project_id, user, db, allowed_roles=("owner", "admin"))
+    alert = await db.scalar(select(Alert).where(Alert.id == alert_id, Alert.project_id == project.id))
+    if alert is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Alert rule not found")
+    await db.delete(alert)
+    await db.commit()

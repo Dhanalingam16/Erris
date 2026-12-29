@@ -304,4 +304,40 @@ export const api = {
       `/api/v1/projects/${projectId}/integrations/github`,
       { method: "POST", body: JSON.stringify(body) },
     ),
+
+  listAlerts: (projectId: string) =>
+    request<
+      Array<{
+        id: string;
+        name: string;
+        rule_type: string;
+        is_enabled: boolean;
+        channels: Record<string, string>;
+      }>
+    >(`/api/v1/projects/${projectId}/alerts`),
+
+  createAlert: (
+    projectId: string,
+    body: {
+      name: string;
+      rule_type: string;
+      threshold_config?: Record<string, number>;
+      channels: Record<string, string>;
+    },
+  ) =>
+    request<{
+      id: string;
+      name: string;
+      rule_type: string;
+      is_enabled: boolean;
+      channels: Record<string, string>;
+    }>(`/api/v1/projects/${projectId}/alerts`, {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+
+  deleteAlert: (projectId: string, alertId: string) =>
+    request<void>(`/api/v1/projects/${projectId}/alerts/${alertId}`, {
+      method: "DELETE",
+    }),
 };

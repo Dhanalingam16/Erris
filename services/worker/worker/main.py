@@ -4,6 +4,7 @@ import signal
 from redis.asyncio import Redis
 
 from app.database.session import create_engine_and_sessionmaker
+from worker.alerts import AlertEvaluator, HttpNotificationDispatcher
 from worker.config import get_worker_settings
 from worker.consumer import StreamConsumer
 from worker.intelligence import DbEventProcessor
@@ -13,10 +14,11 @@ async def main() -> None:
     settings = get_worker_settings()
     redis = Redis.from_url(settings.redis_url, decode_responses=True)
     engine, session_factory = create_engine_and_sessionmaker(settings.database_url)
+    evaluator = AlertEvaluator(HttpNotificationDispatcher())
     consumer = StreamConsumer(
         redis=redis,
         settings=settings,
-        processor=DbEventProcessor(session_factory),
+        processor=DbEventProcessor(session_factory, alert_evaluator=evaluator),
     )
 
     stop_event = asyncio.Event()

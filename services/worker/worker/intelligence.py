@@ -8,6 +8,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.models.telemetry import Event, Issue, IssueActivity, Release
+from worker.alerts import AlertEvaluator
 from worker.processor import NormalizedEvent
 
 _UUID_RE = re.compile(
@@ -69,8 +70,13 @@ def _as_utc(dt: datetime) -> datetime:
 class DbEventProcessor:
     """Persists normalized events into PostgreSQL with deduplication and issue grouping."""
 
-    def __init__(self, session_factory: async_sessionmaker[AsyncSession]) -> None:
+    def __init__(
+        self,
+        session_factory: async_sessionmaker[AsyncSession],
+        alert_evaluator: AlertEvaluator | None = None,
+    ) -> None:
         self._session_factory = session_factory
+        self._alert_evaluator = alert_evaluator
 
     async def process(self, event: NormalizedEvent) -> None:
         payload = event.payload
@@ -92,6 +98,7 @@ class DbEventProcessor:
 
             # 2. Release resolution
             release_id: UUID | None = None
+            has_new_release = False
             release_version = payload.get("release")
             if isinstance(release_version, str) and release_version.strip():
                 version_str = release_version.strip()[:128]
@@ -105,6 +112,7 @@ class DbEventProcessor:
                     release_obj = Release(project_id=project_id, version=version_str)
                     session.add(release_obj)
                     await session.flush()
+                    has_new_release = True
                 release_id = release_obj.id
 
             # 3. Deterministic fingerprinting & issue grouping
@@ -117,6 +125,8 @@ class DbEventProcessor:
             )
 
             level = str(payload.get("level") or "error")[:16]
+            is_new_issue = issue is None
+            reopened = False
             if issue is None:
                 issue = Issue(
                     organization_id=org_id,
@@ -149,6 +159,7 @@ class DbEventProcessor:
                     issue.last_release_id = release_id
                 if issue.status == "resolved":
                     issue.status = "unresolved"
+                    reopened = True
                     session.add(
                         IssueActivity(
                             issue_id=issue.id,
@@ -157,10 +168,16 @@ class DbEventProcessor:
                         )
                     )
 
-            # 4. Persist event occurrence
+            # 4. Persist event occurrence (preserving OpenTelemetry trace context if present)
             exc = payload.get("exception") or {}
             req = payload.get("request")
             route = req.get("route") if isinstance(req, dict) else None
+            contexts = dict(payload.get("contexts") or {})
+            tags = dict(payload.get("tags") or {})
+            if "trace" not in contexts and ("trace_id" in tags or "span_id" in tags):
+                contexts["trace"] = {
+                    k: tags[k] for k in ("trace_id", "span_id") if k in tags
+                }
 
             db_event = Event(
                 organization_id=org_id,
@@ -175,10 +192,22 @@ class DbEventProcessor:
                 exception_value=str(exc.get("value") or ""),
                 stacktrace=exc.get("stacktrace") or {},
                 breadcrumbs=payload.get("breadcrumbs") or [],
-                contexts=payload.get("contexts") or {},
+                contexts=contexts,
                 request=req if isinstance(req, dict) else None,
-                tags=payload.get("tags") or {},
+                tags=tags,
                 extra=payload.get("extra") or {},
             )
             session.add(db_event)
+            await session.flush()
+
+            if self._alert_evaluator is not None:
+                await self._alert_evaluator.evaluate(
+                    session=session,
+                    project_id=project_id,
+                    issue=issue,
+                    is_new_issue=is_new_issue,
+                    reopened=reopened,
+                    has_new_release=has_new_release,
+                )
+
             await session.commit()

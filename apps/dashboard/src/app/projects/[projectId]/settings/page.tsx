@@ -14,19 +14,28 @@ export default function ProjectSettingsPage() {
   const [ghBranch, setGhBranch] = useState("main");
   const [ghToken, setGhToken] = useState("");
   const [ghConnected, setGhConnected] = useState(false);
+  const [alerts, setAlerts] = useState<
+    Array<{ id: string; name: string; rule_type: string; is_enabled: boolean; channels: Record<string, string> }>
+  >([]);
+  const [alertName, setAlertName] = useState("");
+  const [alertType, setAlertType] = useState("new_issue");
+  const [alertEmail, setAlertEmail] = useState("");
+  const [alertSlack, setAlertSlack] = useState("");
   const [error, setError] = useState<string | null>(null);
 
   const loadKeys = useCallback(async () => {
     if (!projectId) return;
     try {
-      const [keyList, gh] = await Promise.all([
+      const [keyList, gh, alertList] = await Promise.all([
         api.listKeys(projectId),
         api.getGitHubIntegration(projectId),
+        api.listAlerts(projectId),
       ]);
       setKeys(keyList);
       setGhConnected(gh.connected);
       if (gh.repository) setGhRepo(gh.repository);
       if (gh.default_branch) setGhBranch(gh.default_branch);
+      setAlerts(alertList);
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Failed to load project settings");
     }
@@ -87,6 +96,39 @@ export default function ProjectSettingsPage() {
       setGhToken("");
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Failed to connect GitHub repository");
+    }
+  }
+
+  async function handleCreateAlert(e: React.FormEvent) {
+    e.preventDefault();
+    if (!projectId || !alertName.trim()) return;
+    setError(null);
+    const channels: Record<string, string> = {};
+    if (alertEmail.trim()) channels.email = alertEmail.trim();
+    if (alertSlack.trim()) channels.slack_webhook_url = alertSlack.trim();
+    try {
+      await api.createAlert(projectId, {
+        name: alertName.trim(),
+        rule_type: alertType,
+        threshold_config: alertType === "spike" ? { threshold_count: 10, window_minutes: 5 } : {},
+        channels,
+      });
+      setAlertName("");
+      setAlertEmail("");
+      setAlertSlack("");
+      await loadKeys();
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Failed to create alert rule");
+    }
+  }
+
+  async function handleDeleteAlert(alertId: string) {
+    if (!projectId) return;
+    try {
+      await api.deleteAlert(projectId, alertId);
+      await loadKeys();
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Failed to delete alert rule");
     }
   }
 
@@ -253,6 +295,72 @@ export default function ProjectSettingsPage() {
             Save GitHub Integration
           </button>
         </form>
+
+        <section className="space-y-4 rounded-lg border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900">
+          <div>
+            <h2 className="text-base font-semibold">Alerts & Notification Preferences</h2>
+            <p className="text-xs text-zinc-500">
+              Trigger Email or Slack alerts on new issues, error spikes, or release regressions.
+            </p>
+          </div>
+          <form onSubmit={handleCreateAlert} className="grid gap-3 sm:grid-cols-2">
+            <input
+              required
+              placeholder="Rule name (e.g. Production Spike)"
+              value={alertName}
+              onChange={(e) => setAlertName(e.target.value)}
+              className="rounded-md border border-zinc-300 bg-transparent px-3 py-1.5 text-sm dark:border-zinc-700"
+            />
+            <select
+              value={alertType}
+              onChange={(e) => setAlertType(e.target.value)}
+              className="rounded-md border border-zinc-300 bg-transparent px-3 py-1.5 text-sm dark:border-zinc-700 dark:bg-zinc-900"
+            >
+              <option value="new_issue">New Issue</option>
+              <option value="spike">Error Spike</option>
+              <option value="regression">Release Regression</option>
+            </select>
+            <input
+              type="email"
+              placeholder="Alert email (optional)"
+              value={alertEmail}
+              onChange={(e) => setAlertEmail(e.target.value)}
+              className="rounded-md border border-zinc-300 bg-transparent px-3 py-1.5 text-sm dark:border-zinc-700"
+            />
+            <input
+              type="url"
+              placeholder="Slack webhook URL (optional)"
+              value={alertSlack}
+              onChange={(e) => setAlertSlack(e.target.value)}
+              className="rounded-md border border-zinc-300 bg-transparent px-3 py-1.5 text-sm dark:border-zinc-700"
+            />
+            <button
+              type="submit"
+              className="sm:col-span-2 w-fit rounded-md bg-indigo-600 px-4 py-1.5 text-sm font-medium text-white hover:bg-indigo-500"
+            >
+              Add Alert Rule
+            </button>
+          </form>
+
+          {alerts.length > 0 && (
+            <ul className="divide-y divide-zinc-200 border-t border-zinc-200 pt-2 dark:divide-zinc-800 dark:border-zinc-800">
+              {alerts.map((a) => (
+                <li key={a.id} className="flex items-center justify-between py-2 text-xs">
+                  <span>
+                    <strong>{a.name}</strong> ({a.rule_type})
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => handleDeleteAlert(a.id)}
+                    className="text-red-500 hover:underline"
+                  >
+                    Delete
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
       </div>
     </AppShell>
   );
