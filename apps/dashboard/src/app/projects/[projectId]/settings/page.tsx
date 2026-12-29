@@ -1,0 +1,167 @@
+"use client";
+
+import { useParams } from "next/navigation";
+import { useCallback, useEffect, useState } from "react";
+import { AppShell } from "@/components/AppShell";
+import { api, ApiError, type ApiKey } from "@/lib/api";
+
+export default function ProjectSettingsPage() {
+  const { projectId } = useParams<{ projectId: string }>();
+  const [keys, setKeys] = useState<ApiKey[]>([]);
+  const [keyName, setKeyName] = useState("");
+  const [revealedKey, setRevealedKey] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const loadKeys = useCallback(async () => {
+    if (!projectId) return;
+    try {
+      setKeys(await api.listKeys(projectId));
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Failed to load API keys");
+    }
+  }, [projectId]);
+
+  useEffect(() => {
+    void loadKeys();
+  }, [loadKeys]);
+
+  async function handleCreateKey(e: React.FormEvent) {
+    e.preventDefault();
+    if (!projectId || !keyName.trim()) return;
+    setError(null);
+    try {
+      const created = await api.createKey(projectId, keyName.trim());
+      setRevealedKey(created.raw_key);
+      setKeyName("");
+      await loadKeys();
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Failed to create API key");
+    }
+  }
+
+  async function handleRotate(keyId: string) {
+    if (!projectId) return;
+    setError(null);
+    try {
+      const created = await api.rotateKey(projectId, keyId);
+      setRevealedKey(created.raw_key);
+      await loadKeys();
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Failed to rotate API key");
+    }
+  }
+
+  async function handleRevoke(keyId: string) {
+    if (!projectId) return;
+    setError(null);
+    try {
+      await api.revokeKey(projectId, keyId);
+      await loadKeys();
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Failed to revoke API key");
+    }
+  }
+
+  return (
+    <AppShell projectId={projectId}>
+      <div className="mx-auto max-w-3xl space-y-6">
+        <div>
+          <h1 className="text-2xl font-semibold">Project Settings & API Keys</h1>
+          <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
+            Manage ingest keys for this project. Raw keys are only displayed once upon creation.
+          </p>
+        </div>
+
+        {error && (
+          <div role="alert" className="rounded-md bg-red-500/10 px-3 py-2 text-sm text-red-500">
+            {error}
+          </div>
+        )}
+
+        {revealedKey && (
+          <div className="rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-4">
+            <div className="text-xs font-semibold text-emerald-500">
+              New API Key (copy now — shown once):
+            </div>
+            <pre className="mt-2 overflow-x-auto rounded bg-zinc-950 p-2.5 text-xs text-emerald-400">
+              {revealedKey}
+            </pre>
+          </div>
+        )}
+
+        <form
+          onSubmit={handleCreateKey}
+          className="flex flex-wrap items-end gap-3 rounded-lg border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900"
+        >
+          <div className="flex-1 min-w-[200px]">
+            <label htmlFor="keyName" className="block text-xs font-medium text-zinc-500">
+              New Key Name
+            </label>
+            <input
+              id="keyName"
+              required
+              placeholder="Production Server Key"
+              value={keyName}
+              onChange={(e) => setKeyName(e.target.value)}
+              className="mt-1 w-full rounded-md border border-zinc-300 bg-transparent px-3 py-1.5 text-sm dark:border-zinc-700"
+            />
+          </div>
+          <button
+            type="submit"
+            className="rounded-md bg-indigo-600 px-4 py-1.5 text-sm font-medium text-white hover:bg-indigo-500"
+          >
+            Create API Key
+          </button>
+        </form>
+
+        <div className="overflow-hidden rounded-lg border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900">
+          <table className="w-full text-left text-sm">
+            <thead className="border-b border-zinc-200 bg-zinc-50 text-xs text-zinc-500 dark:border-zinc-800 dark:bg-zinc-950">
+              <tr>
+                <th className="px-4 py-2.5">Name</th>
+                <th className="px-4 py-2.5">Prefix</th>
+                <th className="px-4 py-2.5">Status</th>
+                <th className="px-4 py-2.5 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-zinc-200 dark:divide-zinc-800">
+              {keys.map((k) => (
+                <tr key={k.id}>
+                  <td className="px-4 py-3 font-medium">{k.name}</td>
+                  <td className="px-4 py-3 font-mono text-xs">{k.key_prefix}...</td>
+                  <td className="px-4 py-3 text-xs">
+                    {k.revoked_at ? (
+                      <span className="text-red-500">Revoked</span>
+                    ) : (
+                      <span className="text-emerald-500">Active</span>
+                    )}
+                  </td>
+                  <td className="px-4 py-3 text-right space-x-2">
+                    {!k.revoked_at && (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => handleRotate(k.id)}
+                          className="rounded border border-zinc-300 px-2.5 py-1 text-xs hover:bg-zinc-100 dark:border-zinc-700 dark:hover:bg-zinc-800"
+                        >
+                          Rotate
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleRevoke(k.id)}
+                          className="rounded border border-red-500/40 px-2.5 py-1 text-xs text-red-500 hover:bg-red-500/10"
+                        >
+                          Revoke
+                        </button>
+                      </>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </AppShell>
+  );
+}
