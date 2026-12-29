@@ -7,7 +7,9 @@ from redis.asyncio import Redis
 from app.api.health import router as health_router
 from app.api.v1.events import router as events_router
 from app.core.config import Settings, get_settings
-from app.security.api_key import ApiKeyStore, InMemoryApiKeyStore
+from app.database.session import create_engine_and_sessionmaker
+from app.repositories.api_key_repo import SqlAlchemyApiKeyStore
+from app.security.api_key import ApiKeyStore
 
 
 def create_app(
@@ -20,8 +22,17 @@ def create_app(
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         owns_redis = redis_client is None
+        engine = None
         app.state.settings = resolved_settings
-        app.state.api_key_store = api_key_store or InMemoryApiKeyStore()
+
+        if api_key_store is not None:
+            app.state.api_key_store = api_key_store
+        else:
+            engine, session_factory = create_engine_and_sessionmaker(resolved_settings.database_url)
+            app.state.db_engine = engine
+            app.state.db_session_factory = session_factory
+            app.state.api_key_store = SqlAlchemyApiKeyStore(session_factory)
+
         app.state.redis = redis_client or Redis.from_url(
             resolved_settings.redis_url,
             decode_responses=True,
@@ -31,6 +42,8 @@ def create_app(
         finally:
             if owns_redis and getattr(app.state, "redis", None) is not None:
                 await app.state.redis.aclose()
+            if engine is not None:
+                await engine.dispose()
 
     app = FastAPI(
         title="Erris API",

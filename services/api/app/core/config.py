@@ -12,6 +12,7 @@ class Settings(BaseSettings):
     erris_env: str = "development"
     erris_log_level: str = "INFO"
 
+    database_url: str = "postgresql+asyncpg://erris:erris_dev_password_change_me@localhost:5432/erris"
     redis_url: str = "redis://localhost:6379/0"
     ingest_stream_key: str = "erris:ingest:events"
     ingest_dlq_key: str = "erris:ingest:dlq"

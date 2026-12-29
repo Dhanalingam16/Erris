@@ -9,6 +9,9 @@ dependencies = [
   "pydantic>=2.10.0",
   "pydantic-settings>=2.6.0",
   "redis>=5.2.0",
+  "sqlalchemy[asyncio]>=2.0.36",
+  "asyncpg>=0.30.0",
+  "alembic>=1.14.0",
 ]
 
 [project.optional-dependencies]
@@ -17,8 +20,12 @@ dev = [
   "pytest-asyncio>=0.24.0",
   "httpx>=0.28.0",
   "fakeredis>=2.26.0",
+  "aiosqlite>=0.20.0",
   "ruff>=0.8.0",
 ]
+
+[tool.setuptools.packages.find]
+include = ["app*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
