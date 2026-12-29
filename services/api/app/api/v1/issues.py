@@ -8,13 +8,22 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.auth import User
+from app.models.operations import Integration
 from app.models.telemetry import Event, Issue, IssueActivity, Release
-from app.security.auth import get_current_user, get_db, require_project_access
+from app.security.auth import get_current_user, get_db, record_audit_log, require_project_access
 from app.services.ai_debugger import (
     InvestigationResult,
     LLMProviderError,
     TokenBudgetExceededError,
     run_ai_investigation,
+)
+from app.services.github import (
+    GitHubClient,
+    GitHubError,
+    HttpxGitHubClient,
+    fetch_stacktrace_sources,
+    seal_secret,
+    unseal_secret,
 )
 
 router = APIRouter(prefix="/api/v1/projects/{project_id}", tags=["issues"])
@@ -74,6 +83,33 @@ class InvestigationRecordOut(BaseModel):
     id: UUID
     created_at: datetime
     result: InvestigationResult
+
+
+class GitHubConnectRequest(BaseModel):
+    repository: str = Field(min_length=3, max_length=255, pattern=r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")
+    default_branch: str = Field(default="main", min_length=1, max_length=120)
+    access_token: str = Field(default="", max_length=512)
+
+
+class GitHubIntegrationOut(BaseModel):
+    connected: bool
+    repository: str | None = None
+    default_branch: str | None = None
+    has_token: bool = False
+
+
+class CreateReleaseRequest(BaseModel):
+    version: str = Field(min_length=1, max_length=128)
+    commit_sha: str | None = Field(default=None, max_length=64)
+    repository: str | None = Field(default=None, max_length=255)
+
+
+class CreatePullRequestBody(BaseModel):
+    title: str = Field(min_length=3, max_length=200)
+    body: str = Field(min_length=1, max_length=4000)
+    head_branch: str = Field(min_length=1, max_length=120)
+    base_branch: str | None = Field(default=None, max_length=120)
+    authorized: bool = False
 
 
 @router.get("/issues", response_model=list[IssueOut])
@@ -355,6 +391,40 @@ async def investigate_issue(
     settings = request.app.state.settings
     redis = getattr(request.app.state, "redis", None)
     provider = getattr(request.app.state, "llm_provider", None)
+    github_client: GitHubClient = getattr(request.app.state, "github_client", None) or HttpxGitHubClient()
+
+    source_code_context: dict[str, str] | None = None
+    gh_integration = await db.scalar(
+        select(Integration).where(
+            Integration.project_id == project.id,
+            Integration.provider == "github",
+            Integration.is_active.is_(True),
+        )
+    )
+    if gh_integration is not None:
+        repo = str((gh_integration.config or {}).get("repository") or "")
+        ref = str((gh_integration.config or {}).get("default_branch") or "main")
+        if latest.release_id is not None:
+            rel_sha = await db.scalar(select(Release.commit_sha).where(Release.id == latest.release_id))
+            if rel_sha:
+                ref = rel_sha
+        token = ""
+        if gh_integration.encrypted_credentials:
+            token = unseal_secret(gh_integration.encrypted_credentials, settings.jwt_secret_key)
+        if repo:
+            frames = (latest.stacktrace or {}).get("frames") or []
+            try:
+                fetched = await fetch_stacktrace_sources(
+                    client=github_client,
+                    repo=repo,
+                    ref=ref,
+                    token=token,
+                    frames=frames,
+                )
+                if fetched:
+                    source_code_context = fetched
+            except GitHubError:
+                source_code_context = None
 
     try:
         result = await run_ai_investigation(
@@ -362,7 +432,7 @@ async def investigate_issue(
             issue_title=issue.title,
             issue_culprit=issue.culprit,
             event_payload=event_payload,
-            source_code_context=None,
+            source_code_context=source_code_context,
             settings=settings,
             redis=redis,
             provider=provider,
@@ -423,3 +493,232 @@ async def list_investigations(
         )
         for row in rows
     ]
+
+
+@router.get("/integrations/github", response_model=GitHubIntegrationOut)
+async def get_github_integration(
+    project_id: UUID,
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> GitHubIntegrationOut:
+    project, _ = await require_project_access(project_id, user, db)
+    integ = await db.scalar(
+        select(Integration).where(
+            Integration.project_id == project.id,
+            Integration.provider == "github",
+            Integration.is_active.is_(True),
+        )
+    )
+    if integ is None:
+        return GitHubIntegrationOut(connected=False)
+    return GitHubIntegrationOut(
+        connected=True,
+        repository=(integ.config or {}).get("repository"),
+        default_branch=(integ.config or {}).get("default_branch", "main"),
+        has_token=bool(integ.encrypted_credentials),
+    )
+
+
+@router.post("/integrations/github", response_model=GitHubIntegrationOut)
+async def connect_github_integration(
+    project_id: UUID,
+    body: GitHubConnectRequest,
+    request: Request,
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> GitHubIntegrationOut:
+    project, _ = await require_project_access(project_id, user, db, allowed_roles=("owner", "admin"))
+    integ = await db.scalar(
+        select(Integration).where(
+            Integration.project_id == project.id,
+            Integration.provider == "github",
+        )
+    )
+    sealed = (
+        seal_secret(body.access_token.strip(), request.app.state.settings.jwt_secret_key)
+        if body.access_token.strip()
+        else None
+    )
+
+    if integ is None:
+        integ = Integration(
+            organization_id=project.organization_id,
+            project_id=project.id,
+            provider="github",
+            config={"repository": body.repository, "default_branch": body.default_branch},
+            encrypted_credentials=sealed,
+            is_active=True,
+        )
+        db.add(integ)
+    else:
+        integ.config = {"repository": body.repository, "default_branch": body.default_branch}
+        if sealed is not None:
+            integ.encrypted_credentials = sealed
+        integ.is_active = True
+
+    await record_audit_log(
+        db=db,
+        organization_id=project.organization_id,
+        actor_user_id=user.id,
+        action="integration.github_connected",
+        resource_type="project",
+        resource_id=str(project.id),
+        metadata={"repository": body.repository},
+    )
+    await db.commit()
+    return GitHubIntegrationOut(
+        connected=True,
+        repository=body.repository,
+        default_branch=body.default_branch,
+        has_token=bool(integ.encrypted_credentials),
+    )
+
+
+@router.post("/releases", response_model=ReleaseOut, status_code=status.HTTP_201_CREATED)
+async def upsert_release(
+    project_id: UUID,
+    body: CreateReleaseRequest,
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> ReleaseOut:
+    project, _ = await require_project_access(project_id, user, db, allowed_roles=("owner", "admin"))
+    rel = await db.scalar(
+        select(Release).where(Release.project_id == project.id, Release.version == body.version.strip())
+    )
+    if rel is None:
+        rel = Release(
+            project_id=project.id,
+            version=body.version.strip(),
+            commit_sha=body.commit_sha,
+            repository=body.repository,
+        )
+        db.add(rel)
+    else:
+        if body.commit_sha is not None:
+            rel.commit_sha = body.commit_sha
+        if body.repository is not None:
+            rel.repository = body.repository
+
+    await db.commit()
+    await db.refresh(rel)
+    cnt = int(
+        await db.scalar(select(func.count(Event.id)).where(Event.release_id == rel.id)) or 0
+    )
+    return ReleaseOut(
+        id=rel.id,
+        version=rel.version,
+        commit_sha=rel.commit_sha,
+        repository=rel.repository,
+        deployed_at=rel.deployed_at,
+        created_at=rel.created_at,
+        event_count=cnt,
+    )
+
+
+@router.get("/releases/{release_id}/commit")
+async def get_release_commit(
+    project_id: UUID,
+    release_id: UUID,
+    request: Request,
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> dict[str, Any]:
+    project, _ = await require_project_access(project_id, user, db)
+    rel = await db.scalar(
+        select(Release).where(Release.id == release_id, Release.project_id == project.id)
+    )
+    if rel is None or not rel.commit_sha:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Release or correlated commit SHA not found",
+        )
+    integ = await db.scalar(
+        select(Integration).where(
+            Integration.project_id == project.id,
+            Integration.provider == "github",
+            Integration.is_active.is_(True),
+        )
+    )
+    if integ is None or not (integ.config or {}).get("repository"):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="GitHub integration is not connected for this project",
+        )
+
+    token = (
+        unseal_secret(integ.encrypted_credentials, request.app.state.settings.jwt_secret_key)
+        if integ.encrypted_credentials
+        else ""
+    )
+    gh_client: GitHubClient = getattr(request.app.state, "github_client", None) or HttpxGitHubClient()
+    try:
+        return await gh_client.get_commit(str(integ.config["repository"]), rel.commit_sha, token)
+    except GitHubError as exc:
+        raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=str(exc)) from exc
+
+
+@router.post("/issues/{issue_id}/github/pr")
+async def create_github_pr_for_issue(
+    project_id: UUID,
+    issue_id: UUID,
+    body: CreatePullRequestBody,
+    request: Request,
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> dict[str, Any]:
+    if not body.authorized:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Explicit developer authorization (authorized=true) is required to create a PR",
+        )
+
+    project, _ = await require_project_access(project_id, user, db, allowed_roles=("owner", "admin"))
+    integ = await db.scalar(
+        select(Integration).where(
+            Integration.project_id == project.id,
+            Integration.provider == "github",
+            Integration.is_active.is_(True),
+        )
+    )
+    if integ is None or not integ.encrypted_credentials:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="GitHub integration with access token is required",
+        )
+
+    token = unseal_secret(integ.encrypted_credentials, request.app.state.settings.jwt_secret_key)
+    repo = str((integ.config or {}).get("repository") or "")
+    base = body.base_branch or str((integ.config or {}).get("default_branch") or "main")
+    gh_client: GitHubClient = getattr(request.app.state, "github_client", None) or HttpxGitHubClient()
+
+    try:
+        pr = await gh_client.create_pull_request(
+            repo=repo,
+            title=body.title,
+            body=body.body,
+            head=body.head_branch,
+            base=base,
+            token=token,
+        )
+    except GitHubError as exc:
+        raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=str(exc)) from exc
+
+    db.add(
+        IssueActivity(
+            issue_id=issue_id,
+            actor_user_id=user.id,
+            action="github.pr_created",
+            metadata_=pr,
+        )
+    )
+    await record_audit_log(
+        db=db,
+        organization_id=project.organization_id,
+        actor_user_id=user.id,
+        action="github.pr_created",
+        resource_type="issue",
+        resource_id=str(issue_id),
+        metadata=pr,
+    )
+    await db.commit()
+    return pr

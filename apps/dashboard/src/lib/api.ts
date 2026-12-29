@@ -290,4 +290,18 @@ export const api = {
 
   listInvestigations: (projectId: string, issueId: string) =>
     request<InvestigationRecord[]>(`/api/v1/projects/${projectId}/issues/${issueId}/investigations`),
+
+  getGitHubIntegration: (projectId: string) =>
+    request<{ connected: boolean; repository?: string; default_branch?: string; has_token: boolean }>(
+      `/api/v1/projects/${projectId}/integrations/github`,
+    ),
+
+  connectGitHubIntegration: (
+    projectId: string,
+    body: { repository: string; default_branch: string; access_token: string },
+  ) =>
+    request<{ connected: boolean; repository?: string; default_branch?: string; has_token: boolean }>(
+      `/api/v1/projects/${projectId}/integrations/github`,
+      { method: "POST", body: JSON.stringify(body) },
+    ),
 };

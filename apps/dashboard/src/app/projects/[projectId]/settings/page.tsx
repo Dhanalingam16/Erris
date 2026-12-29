@@ -10,14 +10,25 @@ export default function ProjectSettingsPage() {
   const [keys, setKeys] = useState<ApiKey[]>([]);
   const [keyName, setKeyName] = useState("");
   const [revealedKey, setRevealedKey] = useState<string | null>(null);
+  const [ghRepo, setGhRepo] = useState("");
+  const [ghBranch, setGhBranch] = useState("main");
+  const [ghToken, setGhToken] = useState("");
+  const [ghConnected, setGhConnected] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const loadKeys = useCallback(async () => {
     if (!projectId) return;
     try {
-      setKeys(await api.listKeys(projectId));
+      const [keyList, gh] = await Promise.all([
+        api.listKeys(projectId),
+        api.getGitHubIntegration(projectId),
+      ]);
+      setKeys(keyList);
+      setGhConnected(gh.connected);
+      if (gh.repository) setGhRepo(gh.repository);
+      if (gh.default_branch) setGhBranch(gh.default_branch);
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Failed to load API keys");
+      setError(err instanceof ApiError ? err.message : "Failed to load project settings");
     }
   }, [projectId]);
 
@@ -59,6 +70,23 @@ export default function ProjectSettingsPage() {
       await loadKeys();
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Failed to revoke API key");
+    }
+  }
+
+  async function handleConnectGitHub(e: React.FormEvent) {
+    e.preventDefault();
+    if (!projectId || !ghRepo.trim()) return;
+    setError(null);
+    try {
+      const res = await api.connectGitHubIntegration(projectId, {
+        repository: ghRepo.trim(),
+        default_branch: ghBranch.trim() || "main",
+        access_token: ghToken.trim(),
+      });
+      setGhConnected(res.connected);
+      setGhToken("");
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Failed to connect GitHub repository");
     }
   }
 
@@ -161,6 +189,70 @@ export default function ProjectSettingsPage() {
             </tbody>
           </table>
         </div>
+
+        <form
+          onSubmit={handleConnectGitHub}
+          className="space-y-4 rounded-lg border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900"
+        >
+          <div className="flex items-center justify-between">
+            <div>
+              <h2 className="text-base font-semibold">GitHub Repository Integration</h2>
+              <p className="text-xs text-zinc-500">
+                Correlate releases/commits and retrieve stack-trace source files for AI debugging.
+              </p>
+            </div>
+            {ghConnected && (
+              <span className="rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-xs font-medium text-emerald-500">
+                Connected
+              </span>
+            )}
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div>
+              <label htmlFor="ghRepo" className="block text-xs font-medium text-zinc-500">
+                Repository (owner/repo)
+              </label>
+              <input
+                id="ghRepo"
+                required
+                placeholder="acme/checkout-api"
+                value={ghRepo}
+                onChange={(e) => setGhRepo(e.target.value)}
+                className="mt-1 w-full rounded-md border border-zinc-300 bg-transparent px-3 py-1.5 text-sm dark:border-zinc-700"
+              />
+            </div>
+            <div>
+              <label htmlFor="ghBranch" className="block text-xs font-medium text-zinc-500">
+                Default Branch
+              </label>
+              <input
+                id="ghBranch"
+                value={ghBranch}
+                onChange={(e) => setGhBranch(e.target.value)}
+                className="mt-1 w-full rounded-md border border-zinc-300 bg-transparent px-3 py-1.5 text-sm dark:border-zinc-700"
+              />
+            </div>
+          </div>
+          <div>
+            <label htmlFor="ghToken" className="block text-xs font-medium text-zinc-500">
+              GitHub Access Token (stored encrypted, never shown again)
+            </label>
+            <input
+              id="ghToken"
+              type="password"
+              placeholder="ghp_..."
+              value={ghToken}
+              onChange={(e) => setGhToken(e.target.value)}
+              className="mt-1 w-full rounded-md border border-zinc-300 bg-transparent px-3 py-1.5 text-sm dark:border-zinc-700"
+            />
+          </div>
+          <button
+            type="submit"
+            className="rounded-md bg-indigo-600 px-4 py-1.5 text-sm font-medium text-white hover:bg-indigo-500"
+          >
+            Save GitHub Integration
+          </button>
+        </form>
       </div>
     </AppShell>
   );
