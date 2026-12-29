@@ -122,6 +122,24 @@ export interface Release {
   event_count: number;
 }
 
+export interface InvestigationRecord {
+  id: string;
+  created_at: string;
+  result: {
+    summary: string;
+    root_cause: string;
+    stack_trace_evidence: string[];
+    diagnostic_context_summary: string;
+    suggested_fix: string;
+    suggested_regression_test: string;
+    source_code_available: boolean;
+    source_code_notice: string;
+    provider: string;
+    model: string;
+    total_tokens: number;
+  };
+}
+
 export class ApiError extends Error {
   status: number;
   constructor(status: number, message: string) {
@@ -264,4 +282,12 @@ export const api = {
 
   listReleases: (projectId: string) =>
     request<Release[]>(`/api/v1/projects/${projectId}/releases`),
+
+  investigateIssue: (projectId: string, issueId: string) =>
+    request<InvestigationRecord>(`/api/v1/projects/${projectId}/issues/${issueId}/investigate`, {
+      method: "POST",
+    }),
+
+  listInvestigations: (projectId: string, issueId: string) =>
+    request<InvestigationRecord[]>(`/api/v1/projects/${projectId}/issues/${issueId}/investigations`),
 };

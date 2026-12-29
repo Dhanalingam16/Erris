@@ -22,6 +22,12 @@ class Settings(BaseSettings):
     jwt_access_token_expire_minutes: int = 60
     cors_origins: list[str] = ["http://localhost:3000"]
 
+    llm_provider: str = "openai"
+    llm_api_key: str = ""
+    llm_model: str = "gpt-4o-mini"
+    llm_max_output_tokens: int = 900
+    llm_daily_token_budget: int = 200_000
+
     ingest_max_event_bytes: int = 65_536
     ingest_max_batch_bytes: int = 524_288
     ingest_max_batch_events: int = 20

@@ -2,7 +2,7 @@ from datetime import datetime
 from typing import Any
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -10,6 +10,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.models.auth import User
 from app.models.telemetry import Event, Issue, IssueActivity, Release
 from app.security.auth import get_current_user, get_db, require_project_access
+from app.services.ai_debugger import (
+    InvestigationResult,
+    LLMProviderError,
+    TokenBudgetExceededError,
+    run_ai_investigation,
+)
 
 router = APIRouter(prefix="/api/v1/projects/{project_id}", tags=["issues"])
 
@@ -62,6 +68,12 @@ class ReleaseOut(BaseModel):
     deployed_at: datetime | None
     created_at: datetime
     event_count: int
+
+
+class InvestigationRecordOut(BaseModel):
+    id: UUID
+    created_at: datetime
+    result: InvestigationResult
 
 
 @router.get("/issues", response_model=list[IssueOut])
@@ -294,4 +306,120 @@ async def list_releases(
             event_count=int(cnt),
         )
         for rel, cnt in rows
+    ]
+
+
+@router.post("/issues/{issue_id}/investigate", response_model=InvestigationRecordOut)
+async def investigate_issue(
+    project_id: UUID,
+    issue_id: UUID,
+    request: Request,
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> InvestigationRecordOut:
+    project, _ = await require_project_access(project_id, user, db)
+    issue = await db.scalar(
+        select(Issue).where(
+            Issue.id == issue_id,
+            Issue.organization_id == project.organization_id,
+            Issue.project_id == project.id,
+        )
+    )
+    if issue is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Issue not found")
+
+    latest = await db.scalar(
+        select(Event)
+        .where(Event.issue_id == issue.id, Event.project_id == project.id)
+        .order_by(Event.timestamp.desc())
+        .limit(1)
+    )
+    if latest is None:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Issue has no captured events to investigate",
+        )
+
+    event_payload = {
+        "environment": latest.environment,
+        "route": latest.route,
+        "exception_type": latest.exception_type,
+        "exception_value": latest.exception_value,
+        "stacktrace": latest.stacktrace,
+        "breadcrumbs": latest.breadcrumbs,
+        "contexts": latest.contexts,
+        "request": latest.request,
+        "tags": latest.tags,
+    }
+
+    settings = request.app.state.settings
+    redis = getattr(request.app.state, "redis", None)
+    provider = getattr(request.app.state, "llm_provider", None)
+
+    try:
+        result = await run_ai_investigation(
+            organization_id=str(project.organization_id),
+            issue_title=issue.title,
+            issue_culprit=issue.culprit,
+            event_payload=event_payload,
+            source_code_context=None,
+            settings=settings,
+            redis=redis,
+            provider=provider,
+        )
+    except TokenBudgetExceededError as exc:
+        raise HTTPException(status_code=status.HTTP_429_TOO_MANY_REQUESTS, detail=str(exc)) from exc
+    except LLMProviderError as exc:
+        raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=str(exc)) from exc
+
+    activity = IssueActivity(
+        issue_id=issue.id,
+        actor_user_id=user.id,
+        action="ai.investigation",
+        metadata_=result.model_dump(mode="json"),
+    )
+    db.add(activity)
+    await db.commit()
+    await db.refresh(activity)
+
+    return InvestigationRecordOut(
+        id=activity.id,
+        created_at=activity.created_at,
+        result=result,
+    )
+
+
+@router.get("/issues/{issue_id}/investigations", response_model=list[InvestigationRecordOut])
+async def list_investigations(
+    project_id: UUID,
+    issue_id: UUID,
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> list[InvestigationRecordOut]:
+    project, _ = await require_project_access(project_id, user, db)
+    issue = await db.scalar(
+        select(Issue.id).where(
+            Issue.id == issue_id,
+            Issue.organization_id == project.organization_id,
+            Issue.project_id == project.id,
+        )
+    )
+    if issue is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Issue not found")
+
+    rows = (
+        await db.scalars(
+            select(IssueActivity)
+            .where(IssueActivity.issue_id == issue_id, IssueActivity.action == "ai.investigation")
+            .order_by(IssueActivity.created_at.desc())
+            .limit(20)
+        )
+    ).all()
+    return [
+        InvestigationRecordOut(
+            id=row.id,
+            created_at=row.created_at,
+            result=InvestigationResult.model_validate(row.metadata_),
+        )
+        for row in rows
     ]

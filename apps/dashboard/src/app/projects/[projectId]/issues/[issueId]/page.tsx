@@ -6,12 +6,14 @@ import { useEffect, useState } from "react";
 import { AppShell } from "@/components/AppShell";
 import { OccurrenceChart } from "@/components/OccurrenceChart";
 import { StackTraceViewer } from "@/components/StackTraceViewer";
-import { api, ApiError, type ErrisEvent, type IssueDetail } from "@/lib/api";
+import { api, ApiError, type ErrisEvent, type InvestigationRecord, type IssueDetail } from "@/lib/api";
 
 export default function IssueDetailPage() {
   const { projectId, issueId } = useParams<{ projectId: string; issueId: string }>();
   const [detail, setDetail] = useState<IssueDetail | null>(null);
   const [events, setEvents] = useState<ErrisEvent[]>([]);
+  const [investigations, setInvestigations] = useState<InvestigationRecord[]>([]);
+  const [investigating, setInvestigating] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -19,13 +21,29 @@ export default function IssueDetailPage() {
     Promise.all([
       api.getIssueDetail(projectId, issueId),
       api.listIssueEvents(projectId, issueId),
+      api.listInvestigations(projectId, issueId),
     ])
-      .then(([d, evs]) => {
+      .then(([d, evs, invs]) => {
         setDetail(d);
         setEvents(evs);
+        setInvestigations(invs);
       })
       .catch((err) => setError(err instanceof ApiError ? err.message : "Failed to load issue"));
   }, [projectId, issueId]);
+
+  async function handleInvestigate() {
+    if (!projectId || !issueId) return;
+    setError(null);
+    setInvestigating(true);
+    try {
+      const record = await api.investigateIssue(projectId, issueId);
+      setInvestigations((prev) => [record, ...prev]);
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "AI investigation failed");
+    } finally {
+      setInvestigating(false);
+    }
+  }
 
   async function handleStatusChange(nextStatus: string) {
     if (!projectId || !issueId) return;
@@ -147,6 +165,58 @@ export default function IssueDetailPage() {
             </div>
 
             <OccurrenceChart data={chartData} title="Event Timeline" />
+
+            <section className="rounded-lg border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h2 className="text-sm font-semibold">AI Debugging Investigation</h2>
+                  <p className="text-xs text-zinc-500">
+                    Analyze stack trace and diagnostic context with Erris AI
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleInvestigate}
+                  disabled={investigating}
+                  className="rounded-md bg-indigo-600 px-3.5 py-1.5 text-xs font-medium text-white hover:bg-indigo-500 disabled:opacity-50"
+                >
+                  {investigating ? "Investigating..." : "Run AI Investigation"}
+                </button>
+              </div>
+
+              {investigations.length > 0 && (
+                <div className="mt-4 space-y-4">
+                  {investigations.map((inv) => (
+                    <div
+                      key={inv.id}
+                      className="rounded-md border border-zinc-200 p-4 text-sm dark:border-zinc-800"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-zinc-500">
+                        <span>
+                          {inv.result.provider} / {inv.result.model} · {inv.result.total_tokens} tokens
+                        </span>
+                        <span>{new Date(inv.created_at).toLocaleString()}</span>
+                      </div>
+                      <p className="mt-2 text-xs text-amber-500">{inv.result.source_code_notice}</p>
+                      <div className="mt-3 space-y-2 text-xs">
+                        <p>
+                          <strong>Summary:</strong> {inv.result.summary}
+                        </p>
+                        <p>
+                          <strong>Root Cause:</strong> {inv.result.root_cause}
+                        </p>
+                        <p>
+                          <strong>Suggested Fix:</strong> {inv.result.suggested_fix}
+                        </p>
+                        <p>
+                          <strong>Regression Test:</strong> {inv.result.suggested_regression_test}
+                        </p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </section>
 
             {latest && <StackTraceViewer event={latest} />}
           </>
