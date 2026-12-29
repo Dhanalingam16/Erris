@@ -97,4 +97,8 @@ class StreamConsumer:
     async def run_forever(self, stop_event: asyncio.Event) -> None:
         await self.ensure_group()
         while not stop_event.is_set():
+            try:
+                await self._redis.set("erris:worker:heartbeat", "alive", ex=30)
+            except Exception:
+                pass
             await self.run_once()

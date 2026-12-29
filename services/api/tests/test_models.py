@@ -4,6 +4,7 @@ from uuid import uuid4
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
+from app.core.config import Settings
 from app.models import ApiKey, Base, Organization, Project
 from app.repositories.api_key_repo import SqlAlchemyApiKeyStore
 from app.security.api_key import hash_api_key
@@ -83,3 +84,12 @@ async def test_sqlalchemy_api_key_store_lookup_and_revocation(db_session_factory
 
     missing_rec = await store.get_by_hash(hash_api_key("unknown", pepper))
     assert missing_rec is None
+
+
+def test_production_settings_rejects_default_secrets():
+    with pytest.raises(ValueError, match="JWT_SECRET_KEY"):
+        Settings(erris_env="production", jwt_secret_key="dev-jwt-secret", api_key_pepper="x" * 20)
+    with pytest.raises(ValueError, match="API_KEY_PEPPER"):
+        Settings(erris_env="production", jwt_secret_key="a" * 40, api_key_pepper="short")
+    ok = Settings(erris_env="production", jwt_secret_key="a" * 40, api_key_pepper="b" * 24)
+    assert ok.erris_env == "production"

@@ -54,17 +54,20 @@ def create_app(
             if engine is not None:
                 await engine.dispose()
 
+    is_prod = resolved_settings.erris_env.strip().lower() == "production"
     app = FastAPI(
         title="Erris API",
         version="0.1.0",
         lifespan=lifespan,
+        docs_url=None if is_prod else "/docs",
+        redoc_url=None if is_prod else "/redoc",
     )
     app.add_middleware(
         CORSMiddleware,
         allow_origins=resolved_settings.cors_origins,
         allow_credentials=True,
-        allow_methods=["*"],
-        allow_headers=["*"],
+        allow_methods=["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
+        allow_headers=["Authorization", "Content-Type", "X-Erris-Key", "X-Erris-SDK"],
     )
     app.include_router(health_router)
     app.include_router(auth_router)

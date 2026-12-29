@@ -1,4 +1,5 @@
 from functools import lru_cache
+from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -27,6 +28,27 @@ class Settings(BaseSettings):
     llm_model: str = "gpt-4o-mini"
     llm_max_output_tokens: int = 900
     llm_daily_token_budget: int = 200_000
+
+    @model_validator(mode="after")
+    def validate_production_secrets(self) -> "Settings":
+        if self.erris_env.strip().lower() == "production":
+            insecure_jwt = (
+                not self.jwt_secret_key
+                or "dev-" in self.jwt_secret_key
+                or "replace_with" in self.jwt_secret_key
+                or len(self.jwt_secret_key) < 32
+            )
+            insecure_pepper = (
+                not self.api_key_pepper
+                or "dev-" in self.api_key_pepper
+                or "replace_with" in self.api_key_pepper
+                or len(self.api_key_pepper) < 16
+            )
+            if insecure_jwt:
+                raise ValueError("JWT_SECRET_KEY must be a >=32 char non-default secret in production")
+            if insecure_pepper:
+                raise ValueError("API_KEY_PEPPER must be a >=16 char non-default secret in production")
+        return self
 
     ingest_max_event_bytes: int = 65_536
     ingest_max_batch_bytes: int = 524_288

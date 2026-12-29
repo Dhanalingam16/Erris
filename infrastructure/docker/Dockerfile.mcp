@@ -1,0 +1,17 @@
+FROM python:3.12-slim AS builder
+WORKDIR /build
+RUN pip install --no-cache-dir uv
+COPY services/mcp/pyproject.toml services/mcp/uv.lock* ./
+RUN uv venv /opt/venv && . /opt/venv/bin/activate && uv pip install --no-cache .
+
+FROM python:3.12-slim AS runtime
+RUN useradd --create-home --shell /bin/bash erris
+WORKDIR /app
+COPY --from=builder /opt/venv /opt/venv
+ENV PATH="/opt/venv/bin:$PATH" PYTHONUNBUFFERED=1
+
+COPY services/mcp/erris_mcp ./erris_mcp
+RUN chown -R erris:erris /app
+USER erris
+
+CMD ["python", "-m", "erris_mcp.server"]

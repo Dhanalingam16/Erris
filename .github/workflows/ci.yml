@@ -1,0 +1,77 @@
+name: Erris CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  sdk-js:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: cd packages/sdk-js && pnpm typecheck && pnpm test && pnpm build
+
+  python-services:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.12"
+      - name: Lint and test API
+        run: |
+          cd services/api
+          uv venv && uv pip install -e ".[dev]"
+          uv run ruff check --select F401,F841 app tests
+          uv run pytest -v
+      - name: Lint and test Worker
+        run: |
+          cd services/worker
+          uv venv && uv pip install -e ".[dev]"
+          uv run ruff check --select F401,F841 worker tests
+          uv run pytest -v
+      - name: Lint and test MCP + E2E
+        run: |
+          cd services/mcp
+          uv venv && uv pip install -e ".[dev]"
+          uv run ruff check --select F401,F841 erris_mcp tests
+          uv run pytest -v
+          cd ../..
+          PYTHONPATH=services/worker services/mcp/.venv/bin/python -m pytest tests/test_e2e_flow.py -v
+
+  dashboard:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: cd apps/dashboard && ./node_modules/.bin/tsc --noEmit && ./node_modules/.bin/next build
+
+  docker-build:
+    needs: [sdk-js, python-services, dashboard]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - name: Build production images
+        run: |
+          docker build -f infrastructure/docker/Dockerfile.api -t erris-api:ci .
+          docker build -f infrastructure/docker/Dockerfile.worker -t erris-worker:ci .
+          docker build -f infrastructure/docker/Dockerfile.mcp -t erris-mcp:ci .
+          docker build -f infrastructure/docker/Dockerfile.dashboard -t erris-dashboard:ci .
