@@ -12,6 +12,10 @@ Platform = Literal[
     "nextjs-server",
     "nextjs-edge",
     "nextjs-client",
+    "python",
+    "fastapi",
+    "django",
+    "flask",
 ]
 
 
