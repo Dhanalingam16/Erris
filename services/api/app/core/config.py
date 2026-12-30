@@ -1,11 +1,15 @@
 from functools import lru_cache
+from pathlib import Path
+
 from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+_ROOT_ENV = Path(__file__).resolve().parents[4] / ".env"
 
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
-        env_file=".env",
+        env_file=(_ROOT_ENV, ".env"),
         env_file_encoding="utf-8",
         extra="ignore",
     )
@@ -32,6 +36,9 @@ class Settings(BaseSettings):
     github_oauth_client_id: str = ""
     github_oauth_client_secret: str = ""
     github_oauth_redirect_uri: str = "http://localhost:8000/api/v1/auth/oauth/github/callback"
+    github_client_id: str = ""
+    github_client_secret: str = ""
+    github_redirect_uri: str = ""
 
     token_encryption_key: str = ""
 
@@ -52,6 +59,19 @@ class Settings(BaseSettings):
     llm_model: str = "gpt-4o-mini"
     llm_max_output_tokens: int = 900
     llm_daily_token_budget: int = 200_000
+
+    @model_validator(mode="after")
+    def resolve_oauth_aliases(self) -> "Settings":
+        if not self.github_oauth_client_id and self.github_client_id:
+            self.github_oauth_client_id = self.github_client_id
+        if not self.github_oauth_client_secret and self.github_client_secret:
+            self.github_oauth_client_secret = self.github_client_secret
+        if self.github_redirect_uri and (
+            self.github_oauth_redirect_uri
+            == "http://localhost:8000/api/v1/auth/oauth/github/callback"
+        ):
+            self.github_oauth_redirect_uri = self.github_redirect_uri
+        return self
 
     @model_validator(mode="after")
     def validate_production_secrets(self) -> "Settings":
