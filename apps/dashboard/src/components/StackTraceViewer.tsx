@@ -30,15 +30,18 @@ export function StackTraceViewer({ event }: { event: ErrisEvent }) {
           description={`${frames.length} captured frames`}
           actions={
             frames.length > 0 ? (
-              <CopyButton value={`${event.exception_type}: ${event.exception_value}\n${stackText}`} label="Copy trace" />
+              <CopyButton
+                value={`${event.exception_type}: ${event.exception_value}\n${stackText}`}
+                label="Copy trace"
+              />
             ) : undefined
           }
         />
 
         {frames.length === 0 ? (
-          <p className="mt-3 text-xs text-[#71717A]">No stack frames captured for this event.</p>
+          <p className="mt-3 text-xs text-[#737373]">No stack frames captured for this event.</p>
         ) : (
-          <div className="mt-3 divide-y divide-[#272D38] overflow-hidden rounded-md border border-[#272D38] bg-[#0B0D12]">
+          <div className="mt-3 divide-y divide-[#EAEAEA] overflow-hidden rounded-md border border-[#EAEAEA] bg-[#FFFFFF]">
             {frames.map((frame, idx) => {
               const isOpen = expandedFrame === idx;
               return (
@@ -46,29 +49,29 @@ export function StackTraceViewer({ event }: { event: ErrisEvent }) {
                   <button
                     type="button"
                     onClick={() => setExpandedFrame(isOpen ? null : idx)}
-                    className={`flex w-full flex-wrap items-center justify-between gap-2 px-3 py-2 text-left font-mono text-xs transition-colors hover:bg-[#1D222D] ${
-                      frame.in_app ? "bg-[rgba(139,92,246,0.06)]" : ""
+                    className={`flex w-full flex-wrap items-center justify-between gap-2 px-3 py-2 text-left font-mono text-xs transition-colors duration-150 hover:bg-[#F7F7F8] ${
+                      frame.in_app ? "bg-[#635BFF]/[0.03]" : ""
                     }`}
                   >
                     <div className="flex min-w-0 items-center gap-2">
                       {isOpen ? (
-                        <ChevronDown className="h-3.5 w-3.5 shrink-0 text-[#71717A]" />
+                        <ChevronDown className="h-3.5 w-3.5 shrink-0 text-[#A3A3A3]" />
                       ) : (
-                        <ChevronRight className="h-3.5 w-3.5 shrink-0 text-[#71717A]" />
+                        <ChevronRight className="h-3.5 w-3.5 shrink-0 text-[#A3A3A3]" />
                       )}
-                      <span className="truncate font-semibold text-[#F4F4F5]">
+                      <span className="truncate font-semibold text-[#171717]">
                         {frame.function || "<anonymous>"}
                       </span>
                       {frame.in_app && <Badge tone="primary">in-app</Badge>}
                     </div>
-                    <span className="truncate text-[#A1A1AA]">
+                    <span className="truncate text-[#737373]">
                       {frame.filename || "<unknown>"}
                       {frame.lineno !== undefined ? `:${frame.lineno}` : ""}
                       {frame.colno !== undefined ? `:${frame.colno}` : ""}
                     </span>
                   </button>
                   {isOpen && (
-                    <div className="border-t border-[#272D38] bg-[#11141B] px-8 py-2.5 font-mono text-[11px] text-[#A1A1AA]">
+                    <div className="border-t border-[#EAEAEA] bg-[#F7F7F8] px-8 py-2.5 font-mono text-[11px] text-[#737373]">
                       <div>File: {frame.filename || "unknown"}</div>
                       <div>
                         Function: {frame.function || "<anonymous>"} · Line: {frame.lineno ?? "—"} · Col:{" "}
@@ -97,9 +100,9 @@ export function StackTraceViewer({ event }: { event: ErrisEvent }) {
         {contextTab === "breadcrumbs" && (
           <div className="mt-3">
             {breadcrumbs.length === 0 ? (
-              <p className="text-xs text-[#71717A]">No breadcrumbs recorded for this event.</p>
+              <p className="text-xs text-[#737373]">No breadcrumbs recorded for this event.</p>
             ) : (
-              <ul className="divide-y divide-[#272D38] rounded-md border border-[#272D38] bg-[#0B0D12]">
+              <ul className="divide-y divide-[#EAEAEA] rounded-md border border-[#EAEAEA] bg-[#FAFAFA]">
                 {breadcrumbs.map((crumb, idx) => (
                   <li
                     key={`${crumb.timestamp}-${idx}`}
@@ -107,9 +110,9 @@ export function StackTraceViewer({ event }: { event: ErrisEvent }) {
                   >
                     <div className="flex items-center gap-2">
                       <Badge tone="neutral">{crumb.category}</Badge>
-                      <span className="text-[#F4F4F5]">{crumb.message || crumb.type}</span>
+                      <span className="text-[#171717]">{crumb.message || crumb.type}</span>
                     </div>
-                    <span className="font-mono text-[11px] text-[#71717A]">
+                    <span className="font-mono text-[11px] text-[#A3A3A3]">
                       {new Date(crumb.timestamp).toLocaleTimeString()}
                     </span>
                   </li>
@@ -120,7 +123,7 @@ export function StackTraceViewer({ event }: { event: ErrisEvent }) {
         )}
 
         {contextTab === "request" && (
-          <pre className="mt-3 overflow-x-auto rounded-md border border-[#272D38] bg-[#0B0D12] p-3 text-xs text-[#A1A1AA]">
+          <pre className="mt-3 overflow-x-auto rounded-md border border-[#EAEAEA] bg-[#F7F7F8] p-3 font-mono text-xs text-[#171717]">
             {JSON.stringify(
               {
                 environment: event.environment,
@@ -135,7 +138,7 @@ export function StackTraceViewer({ event }: { event: ErrisEvent }) {
         )}
 
         {contextTab === "tags" && (
-          <pre className="mt-3 overflow-x-auto rounded-md border border-[#272D38] bg-[#0B0D12] p-3 text-xs text-[#A1A1AA]">
+          <pre className="mt-3 overflow-x-auto rounded-md border border-[#EAEAEA] bg-[#F7F7F8] p-3 font-mono text-xs text-[#171717]">
             {JSON.stringify({ tags: event.tags, extra: event.extra }, null, 2)}
           </pre>
         )}

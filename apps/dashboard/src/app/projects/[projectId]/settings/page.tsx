@@ -157,13 +157,13 @@ export default function ProjectSettingsPage() {
     {
       key: "name",
       header: "Label",
-      render: (k) => <span className="font-medium text-[#F4F4F5]">{k.name}</span>,
+      render: (k) => <span className="font-medium text-[#171717]">{k.name}</span>,
     },
     {
       key: "prefix",
       header: "Masked Key",
       render: (k) => (
-        <span className="font-mono text-xs text-[#A1A1AA]">{k.key_prefix}••••••••••••</span>
+        <span className="font-mono text-xs text-[#737373]">{k.key_prefix}••••••••••••</span>
       ),
     },
     {
@@ -197,7 +197,7 @@ export default function ProjectSettingsPage() {
             </Button>
           </div>
         ) : (
-          <span className="text-xs text-[#71717A]">—</span>
+          <span className="text-xs text-[#A3A3A3]">—</span>
         ),
     },
   ];
@@ -207,7 +207,7 @@ export default function ProjectSettingsPage() {
       projectId={projectId}
       breadcrumbs={[
         { label: "Project", href: `/projects/${projectId}` },
-        { label: "Settings & Keys" },
+        { label: "Settings" },
       ]}
     >
       <div className="space-y-5">
@@ -221,7 +221,7 @@ export default function ProjectSettingsPage() {
           onChange={setActiveTab}
           items={[
             { id: "keys", label: "API Keys", count: keys.filter((k) => !k.revoked_at).length },
-            { id: "github", label: "Integrations (GitHub)" },
+            { id: "github", label: "GitHub Repository" },
             { id: "alerts", label: "Notifications & Alerts", count: alerts.length },
           ]}
         />
@@ -231,14 +231,14 @@ export default function ProjectSettingsPage() {
         {activeTab === "keys" && (
           <div className="space-y-4">
             {revealedKey && (
-              <Card className="border-[#22C55E]/40 bg-[#22C55E]/5 p-4">
+              <Card className="border-[#16A34A]/30 bg-[#16A34A]/5 p-4">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-semibold text-[#22C55E]">
+                  <span className="text-xs font-semibold text-[#16A34A]">
                     New Ingest API Key (copy now — never shown again)
                   </span>
                   <CopyButton value={revealedKey} />
                 </div>
-                <pre className="mt-2 overflow-x-auto rounded border border-[#272D38] bg-[#0B0D12] p-2.5 font-mono text-xs text-[#22C55E]">
+                <pre className="mt-2 overflow-x-auto rounded border border-[#EAEAEA] bg-[#FFFFFF] p-2.5 font-mono text-xs text-[#171717]">
                   {revealedKey}
                 </pre>
               </Card>
@@ -379,11 +379,11 @@ export default function ProjectSettingsPage() {
                 description="Create a rule above to get notified on new issues, spikes, or regressions."
               />
             ) : (
-              <Card className="divide-y divide-[#272D38]">
+              <Card className="divide-y divide-[#EAEAEA]">
                 {alerts.map((a) => (
                   <div key={a.id} className="flex items-center justify-between px-4 py-3 text-xs">
                     <div className="flex items-center gap-2.5">
-                      <span className="font-medium text-[#F4F4F5]">{a.name}</span>
+                      <span className="font-medium text-[#171717]">{a.name}</span>
                       <Badge tone="primary">{a.rule_type}</Badge>
                     </div>
                     <Button size="sm" variant="danger" onClick={() => handleDeleteAlert(a.id)}>
@@ -418,8 +418,8 @@ export default function ProjectSettingsPage() {
             </>
           }
         >
-          <p className="text-xs text-[#A1A1AA]">
-            Key prefix: <code className="font-mono text-[#F4F4F5]">{confirmAction?.key.key_prefix}...</code>
+          <p className="text-xs text-[#737373]">
+            Key prefix: <code className="font-mono text-[#171717]">{confirmAction?.key.key_prefix}...</code>
           </p>
         </Modal>
       </div>

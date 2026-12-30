@@ -13,8 +13,8 @@ export function Card({
 }) {
   return (
     <div
-      className={`rounded-lg border border-[#272D38] ${
-        elevated ? "bg-[#202631]" : "bg-[#171B24]"
+      className={`rounded-md border border-[#EAEAEA] ${
+        elevated ? "bg-[#F7F7F8]" : "bg-[#FFFFFF]"
       } ${className}`}
     >
       {children}
@@ -25,12 +25,12 @@ export function Card({
 type BadgeTone = "neutral" | "primary" | "danger" | "warning" | "success" | "info";
 
 const BADGE_TONES: Record<BadgeTone, string> = {
-  neutral: "bg-[#202631] text-[#A1A1AA] border-[#272D38]",
-  primary: "bg-[rgba(139,92,246,0.12)] text-[#A78BFA] border-[#8B5CF6]/30",
-  danger: "bg-[#EF5350]/12 text-[#EF5350] border-[#EF5350]/30",
-  warning: "bg-[#F59E0B]/12 text-[#F59E0B] border-[#F59E0B]/30",
-  success: "bg-[#22C55E]/12 text-[#22C55E] border-[#22C55E]/30",
-  info: "bg-[#38BDF8]/12 text-[#38BDF8] border-[#38BDF8]/30",
+  neutral: "bg-[#F7F7F8] text-[#737373] border-[#EAEAEA]",
+  primary: "bg-[#635BFF]/8 text-[#635BFF] border-[#635BFF]/20",
+  danger: "bg-[#DC2626]/8 text-[#DC2626] border-[#DC2626]/20",
+  warning: "bg-[#D97706]/8 text-[#D97706] border-[#D97706]/20",
+  success: "bg-[#16A34A]/8 text-[#16A34A] border-[#16A34A]/20",
+  info: "bg-[#2563EB]/8 text-[#2563EB] border-[#2563EB]/20",
 };
 
 export function Badge({
@@ -61,10 +61,10 @@ export function PageHeader({
   actions?: ReactNode;
 }) {
   return (
-    <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#272D38] pb-4">
+    <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#EAEAEA] pb-4">
       <div className="min-w-0">
-        <h1 className="text-lg font-semibold tracking-tight text-[#F4F4F5]">{title}</h1>
-        {description && <p className="mt-0.5 text-xs text-[#A1A1AA]">{description}</p>}
+        <h1 className="text-[17px] font-semibold tracking-tight text-[#171717]">{title}</h1>
+        {description && <p className="mt-0.5 text-xs text-[#737373]">{description}</p>}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
     </div>
@@ -83,8 +83,8 @@ export function SectionHeader({
   return (
     <div className="flex flex-wrap items-center justify-between gap-2">
       <div>
-        <h2 className="text-sm font-semibold text-[#F4F4F5]">{title}</h2>
-        {description && <p className="text-xs text-[#71717A]">{description}</p>}
+        <h2 className="text-[13px] font-semibold text-[#171717]">{title}</h2>
+        {description && <p className="text-xs text-[#737373]">{description}</p>}
       </div>
       {actions}
     </div>

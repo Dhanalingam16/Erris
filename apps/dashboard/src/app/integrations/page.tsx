@@ -94,7 +94,7 @@ export default function IntegrationsPage() {
     <AppShell breadcrumbs={[{ label: "Workspace" }, { label: "Integrations" }]}>
       <div className="mx-auto max-w-4xl space-y-5">
         <PageHeader
-          title="Workspace Integrations"
+          title="Integrations"
           description="Connect GitHub Apps and Slack OAuth v2 independently from your personal sign-in"
         />
 
@@ -112,7 +112,7 @@ export default function IntegrationsPage() {
               <div className="space-y-3">
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex items-center gap-2.5">
-                    <GitBranch className="h-5 w-5 text-[#8B5CF6]" />
+                    <GitBranch className="h-4 w-4 text-[#635BFF]" />
                     <SectionHeader title="GitHub App" description="Scoped repository & commit access" />
                   </div>
                   <Badge
@@ -129,15 +129,15 @@ export default function IntegrationsPage() {
                 </div>
 
                 {gh?.status === "connected" && (
-                  <div className="space-y-2 rounded-md border border-[#272D38] bg-[#11141B] p-3 text-xs">
-                    <div className="text-[#F4F4F5]">
+                  <div className="space-y-2 rounded-md border border-[#EAEAEA] bg-[#FAFAFA] p-3 text-xs">
+                    <div className="text-[#171717]">
                       Account: <strong>{gh.account_name || "GitHub"}</strong>
                     </div>
-                    <div className="text-[#71717A]">
+                    <div className="text-[#737373]">
                       Permissions: {gh.scopes.join(", ") || "contents:read, metadata:read"}
                     </div>
                     {repos.length > 0 && (
-                      <div className="text-[#A1A1AA]">
+                      <div className="text-[#737373]">
                         Accessible repos: {repos.map((r) => r.full_name).join(", ")}
                       </div>
                     )}
@@ -165,7 +165,7 @@ export default function IntegrationsPage() {
               <div className="space-y-3">
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex items-center gap-2.5">
-                    <MessageSquare className="h-5 w-5 text-[#38BDF8]" />
+                    <MessageSquare className="h-4 w-4 text-[#2563EB]" />
                     <SectionHeader title="Slack" description="Real-time issue & alert notifications" />
                   </div>
                   <Badge
@@ -182,8 +182,8 @@ export default function IntegrationsPage() {
                 </div>
 
                 {slack?.status === "connected" && (
-                  <div className="space-y-2.5 rounded-md border border-[#272D38] bg-[#11141B] p-3 text-xs">
-                    <div className="text-[#F4F4F5]">
+                  <div className="space-y-2.5 rounded-md border border-[#EAEAEA] bg-[#FAFAFA] p-3 text-xs">
+                    <div className="text-[#171717]">
                       Workspace: <strong>{slack.account_name || "Slack"}</strong>
                     </div>
                     {channels.length > 0 && (
@@ -192,7 +192,7 @@ export default function IntegrationsPage() {
                           aria-label="Slack channel"
                           value={selectedChannel}
                           onChange={(e) => setSelectedChannel(e.target.value)}
-                          className="h-7 flex-1 rounded border border-[#272D38] bg-[#0B0D12] px-2 text-xs text-[#F4F4F5]"
+                          className="h-7 flex-1 rounded border border-[#EAEAEA] bg-[#FFFFFF] px-2 text-xs text-[#171717]"
                         >
                           <option value="">Select notification channel...</option>
                           {channels.map((c) => (

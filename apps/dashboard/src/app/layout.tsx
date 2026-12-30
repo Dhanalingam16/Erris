@@ -26,8 +26,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${inter.variable} ${jetbrainsMono.variable} dark`} suppressHydrationWarning>
-      <body className="min-h-screen bg-[#0B0D12] text-[#F4F4F5] antialiased">
+    <html lang="en" className={`${inter.variable} ${jetbrainsMono.variable}`} suppressHydrationWarning>
+      <body className="min-h-screen bg-[#FFFFFF] text-[#171717] antialiased selection:bg-[#635BFF]/15 selection:text-[#171717]">
         <ToastProvider>{children}</ToastProvider>
       </body>
     </html>

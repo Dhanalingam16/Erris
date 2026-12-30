@@ -1,27 +1,28 @@
 @import "tailwindcss";
 
 :root {
-  --bg: #0b0d12;
-  --sidebar: #11141b;
-  --surface: #171b24;
-  --surface-elevated: #202631;
-  --surface-hover: #1d222d;
-  --border: #272d38;
+  --bg: #ffffff;
+  --sidebar: #fafafa;
+  --surface: #ffffff;
+  --surface-secondary: #f7f7f8;
+  --surface-hover: #f4f4f5;
+  --border: #eaeaea;
+  --border-strong: #d4d4d8;
 
-  --primary: #8b5cf6;
-  --primary-hover: #a78bfa;
-  --primary-muted: rgba(139, 92, 246, 0.12);
+  --primary: #635bff;
+  --primary-hover: #5146e5;
+  --primary-muted: rgba(99, 91, 255, 0.08);
 
-  --fg: #f4f4f5;
-  --fg-secondary: #a1a1aa;
-  --fg-muted: #71717a;
+  --fg: #171717;
+  --fg-secondary: #737373;
+  --fg-muted: #a3a3a3;
 
-  --danger: #ef5350;
-  --warning: #f59e0b;
-  --success: #22c55e;
-  --info: #38bdf8;
+  --danger: #dc2626;
+  --warning: #d97706;
+  --success: #16a34a;
+  --info: #2563eb;
 
-  color-scheme: dark;
+  color-scheme: light;
 }
 
 body {
@@ -29,6 +30,7 @@ body {
   color: var(--fg);
   font-family: var(--font-inter), ui-sans-serif, system-ui, -apple-system, sans-serif;
   -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
 }
 
 code,

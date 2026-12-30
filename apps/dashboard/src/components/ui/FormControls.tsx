@@ -11,16 +11,16 @@ export function Input({ label, hint, id, className = "", ...props }: InputProps)
   return (
     <div className="space-y-1.5">
       {label && (
-        <label htmlFor={id} className="block text-xs font-medium text-[#A1A1AA]">
+        <label htmlFor={id} className="block text-xs font-medium text-[#171717]">
           {label}
         </label>
       )}
       <input
         id={id}
-        className={`h-8 w-full rounded-md border border-[#272D38] bg-[#0B0D12] px-2.5 text-[13px] text-[#F4F4F5] placeholder:text-[#71717A] transition-colors focus:border-[#8B5CF6] focus:outline-none focus:ring-1 focus:ring-[#8B5CF6]/40 disabled:opacity-50 ${className}`}
+        className={`h-8 w-full rounded-md border border-[#EAEAEA] bg-[#FFFFFF] px-2.5 text-[13px] text-[#171717] placeholder:text-[#A3A3A3] transition-colors duration-150 focus:border-[#635BFF] focus:outline-none focus:ring-2 focus:ring-[#635BFF]/15 disabled:bg-[#F7F7F8] disabled:opacity-60 ${className}`}
         {...props}
       />
-      {hint && <p className="text-[11px] text-[#71717A]">{hint}</p>}
+      {hint && <p className="text-[11px] text-[#737373]">{hint}</p>}
     </div>
   );
 }
@@ -34,13 +34,13 @@ export function Select({ label, id, className = "", children, ...props }: Select
   return (
     <div className="space-y-1.5">
       {label && (
-        <label htmlFor={id} className="block text-xs font-medium text-[#A1A1AA]">
+        <label htmlFor={id} className="block text-xs font-medium text-[#171717]">
           {label}
         </label>
       )}
       <select
         id={id}
-        className={`h-8 w-full rounded-md border border-[#272D38] bg-[#0B0D12] px-2.5 text-[13px] text-[#F4F4F5] transition-colors focus:border-[#8B5CF6] focus:outline-none focus:ring-1 focus:ring-[#8B5CF6]/40 disabled:opacity-50 ${className}`}
+        className={`h-8 w-full rounded-md border border-[#EAEAEA] bg-[#FFFFFF] px-2.5 text-[13px] text-[#171717] transition-colors duration-150 focus:border-[#635BFF] focus:outline-none focus:ring-2 focus:ring-[#635BFF]/15 disabled:bg-[#F7F7F8] disabled:opacity-60 ${className}`}
         {...props}
       >
         {children}

@@ -138,21 +138,21 @@ export default function IssueDetailPage() {
                     </Badge>
                     <Badge tone="info">Verified Event Data</Badge>
                   </div>
-                  <h1 className="text-lg font-semibold text-[#F4F4F5]">{issue.title}</h1>
+                  <h1 className="text-[17px] font-semibold text-[#171717]">{issue.title}</h1>
                   {latest?.exception_value && (
-                    <p className="font-mono text-xs text-[#A1A1AA]">{latest.exception_value}</p>
+                    <p className="font-mono text-xs text-[#737373]">{latest.exception_value}</p>
                   )}
                 </div>
 
                 <div className="flex flex-wrap gap-2">
                   {issue.status !== "resolved" ? (
                     <Button size="sm" variant="secondary" onClick={() => handleStatusChange("resolved")}>
-                      <CheckCircle2 className="h-3.5 w-3.5 text-[#22C55E]" />
+                      <CheckCircle2 className="h-3.5 w-3.5 text-[#16A34A]" />
                       Resolve
                     </Button>
                   ) : (
                     <Button size="sm" variant="secondary" onClick={() => handleStatusChange("unresolved")}>
-                      <RotateCcw className="h-3.5 w-3.5 text-[#F59E0B]" />
+                      <RotateCcw className="h-3.5 w-3.5 text-[#D97706]" />
                       Reopen
                     </Button>
                   )}
@@ -165,34 +165,34 @@ export default function IssueDetailPage() {
                 </div>
               </div>
 
-              <div className="mt-4 grid gap-3 border-t border-[#272D38] pt-4 sm:grid-cols-2 lg:grid-cols-5">
+              <div className="mt-4 grid gap-3 border-t border-[#EAEAEA] pt-4 sm:grid-cols-2 lg:grid-cols-5">
                 <div>
-                  <div className="text-[11px] text-[#71717A]">Occurrences</div>
-                  <div className="mt-0.5 font-mono text-sm font-semibold text-[#F4F4F5]">
+                  <div className="text-[11px] text-[#A3A3A3]">Occurrences</div>
+                  <div className="mt-0.5 font-mono text-sm font-semibold text-[#171717]">
                     {issue.event_count}
                   </div>
                 </div>
                 <div>
-                  <div className="text-[11px] text-[#71717A]">Affected Route</div>
-                  <div className="mt-0.5 truncate font-mono text-xs text-[#F4F4F5]">
+                  <div className="text-[11px] text-[#A3A3A3]">Affected Route</div>
+                  <div className="mt-0.5 truncate font-mono text-xs text-[#171717]">
                     {latest?.route || latest?.request?.route || "—"}
                   </div>
                 </div>
                 <div>
-                  <div className="text-[11px] text-[#71717A]">Environment</div>
-                  <div className="mt-0.5 text-xs font-medium text-[#F4F4F5]">
+                  <div className="text-[11px] text-[#A3A3A3]">Environment</div>
+                  <div className="mt-0.5 text-xs font-medium text-[#171717]">
                     {latest?.environment ?? "—"}
                   </div>
                 </div>
                 <div>
-                  <div className="text-[11px] text-[#71717A]">Release</div>
-                  <div className="mt-0.5 font-mono text-xs text-[#F4F4F5]">
+                  <div className="text-[11px] text-[#A3A3A3]">Release</div>
+                  <div className="mt-0.5 font-mono text-xs text-[#171717]">
                     {latest?.release_version ?? "—"}
                   </div>
                 </div>
                 <div>
-                  <div className="text-[11px] text-[#71717A]">First / Last Seen</div>
-                  <div className="mt-0.5 text-xs text-[#A1A1AA]">
+                  <div className="text-[11px] text-[#A3A3A3]">First / Last Seen</div>
+                  <div className="mt-0.5 text-xs text-[#737373]">
                     {new Date(issue.first_seen).toLocaleDateString()} —{" "}
                     {new Date(issue.last_seen).toLocaleDateString()}
                   </div>
@@ -201,18 +201,18 @@ export default function IssueDetailPage() {
             </Card>
 
             {/* AI Diagnostics Panel */}
-            <Card className="border-[#8B5CF6]/40 bg-[#171B24] p-5">
+            <Card className="border-[#635BFF]/25 bg-[#FFFFFF] p-5">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-2.5">
-                  <span className="inline-flex h-7 w-7 items-center justify-center rounded-md bg-[rgba(139,92,246,0.16)] text-[#A78BFA]">
+                  <span className="inline-flex h-7 w-7 items-center justify-center rounded-md bg-[#635BFF]/10 text-[#635BFF]">
                     <Sparkles className="h-4 w-4" />
                   </span>
                   <div>
                     <div className="flex items-center gap-2">
-                      <h2 className="text-sm font-semibold text-[#F4F4F5]">AI Diagnostics</h2>
+                      <h2 className="text-sm font-semibold text-[#171717]">AI Diagnostics</h2>
                       <Badge tone="primary">AI-Generated Analysis</Badge>
                     </div>
-                    <p className="text-xs text-[#A1A1AA]">
+                    <p className="text-xs text-[#737373]">
                       Probable root cause, stack trace evidence, and recommended fix
                     </p>
                   </div>
@@ -239,7 +239,7 @@ export default function IssueDetailPage() {
               )}
 
               {investigating && (
-                <div className="mt-4 space-y-2.5 rounded-md border border-[#272D38] bg-[#11141B] p-4">
+                <div className="mt-4 space-y-2.5 rounded-md border border-[#EAEAEA] bg-[#FAFAFA] p-4">
                   <Skeleton className="h-4 w-1/3" />
                   <Skeleton className="h-4 w-full" />
                   <Skeleton className="h-4 w-4/5" />
@@ -247,8 +247,8 @@ export default function IssueDetailPage() {
               )}
 
               {!investigating && latestAi && (
-                <div className="mt-4 space-y-4 rounded-md border border-[#272D38] bg-[#11141B] p-4">
-                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#272D38] pb-2.5 text-[11px] text-[#71717A]">
+                <div className="mt-4 space-y-4 rounded-md border border-[#EAEAEA] bg-[#FAFAFA] p-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#EAEAEA] pb-2.5 text-[11px] text-[#737373]">
                     <span>
                       {latestAi.result.provider} / {latestAi.result.model} ·{" "}
                       {latestAi.result.total_tokens} tokens
@@ -256,24 +256,24 @@ export default function IssueDetailPage() {
                     <span>{new Date(latestAi.created_at).toLocaleString()}</span>
                   </div>
 
-                  <div className="rounded border border-[#F59E0B]/30 bg-[#F59E0B]/10 px-3 py-2 text-xs text-[#F59E0B]">
+                  <div className="rounded border border-[#D97706]/25 bg-[#D97706]/8 px-3 py-2 text-xs text-[#D97706]">
                     {latestAi.result.source_code_notice}
                   </div>
 
                   <div className="grid gap-4 md:grid-cols-2">
                     <div className="space-y-1">
-                      <div className="text-[11px] font-semibold uppercase tracking-wider text-[#71717A]">
+                      <div className="text-[11px] font-semibold uppercase tracking-wider text-[#737373]">
                         Probable Root Cause
                       </div>
-                      <p className="text-xs leading-relaxed text-[#F4F4F5]">
+                      <p className="text-xs leading-relaxed text-[#171717]">
                         {latestAi.result.root_cause}
                       </p>
                     </div>
                     <div className="space-y-1">
-                      <div className="text-[11px] font-semibold uppercase tracking-wider text-[#71717A]">
+                      <div className="text-[11px] font-semibold uppercase tracking-wider text-[#737373]">
                         Explanation
                       </div>
-                      <p className="text-xs leading-relaxed text-[#A1A1AA]">
+                      <p className="text-xs leading-relaxed text-[#737373]">
                         {latestAi.result.summary}
                       </p>
                     </div>
@@ -281,10 +281,10 @@ export default function IssueDetailPage() {
 
                   {latestAi.result.stack_trace_evidence.length > 0 && (
                     <div className="space-y-1">
-                      <div className="text-[11px] font-semibold uppercase tracking-wider text-[#71717A]">
+                      <div className="text-[11px] font-semibold uppercase tracking-wider text-[#737373]">
                         Relevant Stack Trace Evidence
                       </div>
-                      <ul className="space-y-1 font-mono text-xs text-[#A78BFA]">
+                      <ul className="space-y-1 font-mono text-xs text-[#635BFF]">
                         {latestAi.result.stack_trace_evidence.map((ev, i) => (
                           <li key={i}>• {ev}</li>
                         ))}
@@ -294,18 +294,18 @@ export default function IssueDetailPage() {
 
                   <div className="grid gap-4 md:grid-cols-2">
                     <div className="space-y-1">
-                      <div className="text-[11px] font-semibold uppercase tracking-wider text-[#71717A]">
+                      <div className="text-[11px] font-semibold uppercase tracking-wider text-[#737373]">
                         Recommended Fix
                       </div>
-                      <p className="text-xs leading-relaxed text-[#F4F4F5]">
+                      <p className="text-xs leading-relaxed text-[#171717]">
                         {latestAi.result.suggested_fix}
                       </p>
                     </div>
                     <div className="space-y-1">
-                      <div className="text-[11px] font-semibold uppercase tracking-wider text-[#71717A]">
+                      <div className="text-[11px] font-semibold uppercase tracking-wider text-[#737373]">
                         Suggested Regression Test
                       </div>
-                      <p className="text-xs leading-relaxed text-[#A1A1AA]">
+                      <p className="text-xs leading-relaxed text-[#737373]">
                         {latestAi.result.suggested_regression_test}
                       </p>
                     </div>

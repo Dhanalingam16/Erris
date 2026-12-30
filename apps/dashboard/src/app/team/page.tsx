@@ -74,8 +74,8 @@ export default function TeamPage() {
       header: "Member",
       render: (m) => (
         <div>
-          <div className="font-medium text-[#F4F4F5]">{m.full_name || "—"}</div>
-          <div className="text-xs text-[#71717A]">{m.email}</div>
+          <div className="font-medium text-[#171717]">{m.full_name || "—"}</div>
+          <div className="text-xs text-[#737373]">{m.email}</div>
         </div>
       ),
     },
@@ -94,7 +94,7 @@ export default function TeamPage() {
             aria-label={`Role for ${m.email}`}
             value={m.role}
             onChange={(e) => handleRoleChange(m.id, e.target.value)}
-            className="h-7 rounded border border-[#272D38] bg-[#0B0D12] px-2 text-xs text-[#F4F4F5] focus:border-[#8B5CF6] focus:outline-none"
+            className="h-7 rounded border border-[#EAEAEA] bg-[#FFFFFF] px-2 text-xs text-[#171717] focus:border-[#635BFF] focus:outline-none"
           >
             <option value="member">member</option>
             <option value="admin">admin</option>

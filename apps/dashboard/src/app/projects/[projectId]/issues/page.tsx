@@ -2,7 +2,7 @@
 
 import { useParams, useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { AlertTriangle, Search } from "lucide-react";
+import { AlertCircle, Search } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { Button } from "@/components/ui/Button";
 import { DataTable, type Column } from "@/components/ui/DataTable";
@@ -78,8 +78,8 @@ export default function IssuesListPage() {
       header: "Issue",
       render: (issue) => (
         <div className="min-w-0 max-w-md">
-          <div className="truncate font-medium text-[#F4F4F5]">{issue.title}</div>
-          <div className="truncate font-mono text-[11px] text-[#71717A]">
+          <div className="truncate font-medium text-[#171717]">{issue.title}</div>
+          <div className="truncate font-mono text-[11px] text-[#737373]">
             {issue.culprit || "Unknown culprit"}
           </div>
         </div>
@@ -108,7 +108,7 @@ export default function IssuesListPage() {
       header: "Events",
       align: "right",
       render: (issue) => (
-        <span className="font-mono text-xs font-medium text-[#F4F4F5]">{issue.event_count}</span>
+        <span className="font-mono text-xs font-medium text-[#171717]">{issue.event_count}</span>
       ),
     },
     {
@@ -116,7 +116,7 @@ export default function IssuesListPage() {
       header: "First Seen",
       align: "right",
       render: (issue) => (
-        <span className="text-xs text-[#71717A]">
+        <span className="text-xs text-[#737373]">
           {new Date(issue.first_seen).toLocaleDateString()}
         </span>
       ),
@@ -126,7 +126,7 @@ export default function IssuesListPage() {
       header: "Last Seen",
       align: "right",
       render: (issue) => (
-        <span className="text-xs text-[#A1A1AA]">
+        <span className="text-xs text-[#737373]">
           {new Date(issue.last_seen).toLocaleString()}
         </span>
       ),
@@ -140,13 +140,13 @@ export default function IssuesListPage() {
     >
       <div className="space-y-4">
         <PageHeader
-          title="Issues Explorer"
+          title="Issues"
           description="Search, filter, and triage grouped application errors"
         />
 
-        <Card className="flex flex-wrap items-center gap-2.5 p-3">
+        <div className="flex flex-wrap items-center gap-2 rounded-md border border-[#EAEAEA] bg-[#FAFAFA] p-2.5">
           <div className="relative min-w-[220px] flex-1">
-            <Search className="pointer-events-none absolute left-2.5 top-2 h-3.5 w-3.5 text-[#71717A]" />
+            <Search className="pointer-events-none absolute left-2.5 top-2 h-3.5 w-3.5 text-[#A3A3A3]" />
             <input
               type="search"
               aria-label="Search issues"
@@ -156,7 +156,7 @@ export default function IssuesListPage() {
                 setOffset(0);
                 setQuery(e.target.value);
               }}
-              className="h-8 w-full rounded-md border border-[#272D38] bg-[#0B0D12] pl-8 pr-3 text-[13px] text-[#F4F4F5] placeholder:text-[#71717A] focus:border-[#8B5CF6] focus:outline-none"
+              className="h-8 w-full rounded-md border border-[#EAEAEA] bg-[#FFFFFF] pl-8 pr-3 text-[13px] text-[#171717] placeholder:text-[#A3A3A3] transition-colors focus:border-[#635BFF] focus:outline-none"
             />
           </div>
 
@@ -167,7 +167,7 @@ export default function IssuesListPage() {
               setOffset(0);
               setStatusFilter(e.target.value);
             }}
-            className="h-8 rounded-md border border-[#272D38] bg-[#0B0D12] px-2.5 text-xs text-[#F4F4F5] focus:border-[#8B5CF6] focus:outline-none"
+            className="h-8 rounded-md border border-[#EAEAEA] bg-[#FFFFFF] px-2.5 text-xs text-[#171717] focus:border-[#635BFF] focus:outline-none"
           >
             <option value="">All statuses</option>
             <option value="unresolved">Unresolved</option>
@@ -182,7 +182,7 @@ export default function IssuesListPage() {
               setOffset(0);
               setLevelFilter(e.target.value);
             }}
-            className="h-8 rounded-md border border-[#272D38] bg-[#0B0D12] px-2.5 text-xs text-[#F4F4F5] focus:border-[#8B5CF6] focus:outline-none"
+            className="h-8 rounded-md border border-[#EAEAEA] bg-[#FFFFFF] px-2.5 text-xs text-[#171717] focus:border-[#635BFF] focus:outline-none"
           >
             <option value="">All severities</option>
             <option value="fatal">Fatal</option>
@@ -195,13 +195,13 @@ export default function IssuesListPage() {
             aria-label="Sort issues"
             value={sortBy}
             onChange={(e) => setSortBy(e.target.value as typeof sortBy)}
-            className="h-8 rounded-md border border-[#272D38] bg-[#0B0D12] px-2.5 text-xs text-[#F4F4F5] focus:border-[#8B5CF6] focus:outline-none"
+            className="h-8 rounded-md border border-[#EAEAEA] bg-[#FFFFFF] px-2.5 text-xs text-[#171717] focus:border-[#635BFF] focus:outline-none"
           >
             <option value="last_seen">Sort: Last seen</option>
             <option value="event_count">Sort: Event count</option>
             <option value="first_seen">Sort: First seen</option>
           </select>
-        </Card>
+        </div>
 
         {error && <ErrorState message={error} onRetry={loadIssues} />}
 
@@ -214,7 +214,7 @@ export default function IssuesListPage() {
           </Card>
         ) : sortedIssues.length === 0 ? (
           <EmptyState
-            icon={<AlertTriangle className="h-7 w-7" />}
+            icon={<AlertCircle className="h-7 w-7" />}
             title="No issues found"
             description="No grouped errors match the current search or filter criteria."
           />
@@ -226,7 +226,7 @@ export default function IssuesListPage() {
               rowKey={(i) => i.id}
               onRowClick={(i) => router.push(`/projects/${projectId}/issues/${i.id}`)}
             />
-            <div className="flex items-center justify-between pt-1 text-xs text-[#71717A]">
+            <div className="flex items-center justify-between pt-1 text-xs text-[#737373]">
               <span>
                 Showing {offset + 1}–{offset + sortedIssues.length}
               </span>

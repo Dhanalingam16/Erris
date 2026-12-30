@@ -28,7 +28,7 @@ export default function HomePage() {
   }, [router]);
 
   return (
-    <div className="flex min-h-screen items-center justify-center text-sm text-zinc-500">
+    <div className="flex min-h-screen items-center justify-center bg-[#FFFFFF] text-xs text-[#737373]">
       Loading Erris workspace...
     </div>
   );

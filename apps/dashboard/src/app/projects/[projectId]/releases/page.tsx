@@ -38,8 +38,8 @@ export default function ReleasesPage() {
       header: "Release Version",
       render: (rel) => (
         <div className="flex items-center gap-2">
-          <Tag className="h-3.5 w-3.5 text-[#8B5CF6]" />
-          <span className="font-mono text-xs font-medium text-[#F4F4F5]">{rel.version}</span>
+          <Tag className="h-3.5 w-3.5 text-[#635BFF]" />
+          <span className="font-mono text-xs font-medium text-[#171717]">{rel.version}</span>
         </div>
       ),
     },
@@ -48,13 +48,13 @@ export default function ReleasesPage() {
       header: "Commit",
       render: (rel) =>
         rel.commit_sha ? (
-          <div className="flex items-center gap-1.5 font-mono text-xs text-[#A1A1AA]">
-            <GitCommit className="h-3.5 w-3.5 text-[#71717A]" />
+          <div className="flex items-center gap-1.5 font-mono text-xs text-[#737373]">
+            <GitCommit className="h-3.5 w-3.5 text-[#A3A3A3]" />
             <span>{rel.commit_sha.slice(0, 7)}</span>
             <CopyButton value={rel.commit_sha} label="SHA" />
           </div>
         ) : (
-          <span className="text-xs text-[#71717A]">—</span>
+          <span className="text-xs text-[#A3A3A3]">—</span>
         ),
     },
     {
@@ -72,7 +72,7 @@ export default function ReleasesPage() {
       header: "Created",
       align: "right",
       render: (rel) => (
-        <span className="text-xs text-[#71717A]">
+        <span className="text-xs text-[#737373]">
           {new Date(rel.created_at).toLocaleString()}
         </span>
       ),
@@ -101,7 +101,7 @@ export default function ReleasesPage() {
           <EmptyState
             icon={<Tag className="h-7 w-7" />}
             title="No releases tracked yet"
-            description="Pass a release string (e.g. semver or git SHA) in @erris/sdk init() to correlate errors with deployments."
+            description="Pass a release string (e.g. semver or git SHA) in @erris/sdk or erris_sdk init() to correlate errors with deployments."
           />
         ) : (
           <DataTable columns={columns} rows={releases} rowKey={(r) => r.id} />

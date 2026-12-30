@@ -169,7 +169,8 @@ init({
   platform: "browser",
   environment: "production",
 });`,
-    python: `import erris_sdk
+    python: `import os
+import erris_sdk
 
 erris_sdk.init(
     api_key=${revealKey && createdKey ? `"${createdKey}"` : 'os.environ["ERRIS_API_KEY"]'},
@@ -195,27 +196,26 @@ app.add_middleware(ErrisAsgiMiddleware)`,
   };
 
   return (
-    <div className="min-h-screen bg-[#0B0D12] px-4 py-8">
+    <div className="min-h-screen bg-[#FAFAFA] px-4 py-10">
       <div className="mx-auto max-w-2xl space-y-6">
         <div className="flex items-center justify-between">
           <Link href="/" className="flex items-center gap-2 text-sm font-semibold">
-            <span className="inline-flex h-7 w-7 items-center justify-center rounded-md bg-[#8B5CF6] text-xs font-bold text-white">
+            <span className="inline-flex h-6 w-6 items-center justify-center rounded-md bg-[#635BFF] text-[11px] font-bold text-white">
               E
             </span>
-            <span className="text-[#F4F4F5]">Erris Onboarding</span>
+            <span className="text-[#171717]">Erris Setup</span>
           </Link>
           <Badge tone="primary">
             Step {step} of {totalSteps}
           </Badge>
         </div>
 
-        {/* Step Progress Bar */}
         <div className="grid grid-cols-5 gap-1.5" aria-label="Onboarding progress">
           {[1, 2, 3, 4, 5].map((s) => (
             <div
               key={s}
               className={`h-1 rounded-full transition-colors ${
-                s <= step ? "bg-[#8B5CF6]" : "bg-[#272D38]"
+                s <= step ? "bg-[#635BFF]" : "bg-[#EAEAEA]"
               }`}
             />
           ))}
@@ -223,29 +223,29 @@ app.add_middleware(ErrisAsgiMiddleware)`,
 
         {error && <ErrorState message={error} />}
 
-        <Card className="p-6">
+        <Card className="p-6 shadow-xs">
           {step === 1 && (
             <div className="space-y-4">
-              <h1 className="text-lg font-semibold text-[#F4F4F5]">Welcome to Erris</h1>
-              <p className="text-xs leading-relaxed text-[#A1A1AA]">
-                Set up your workspace, create a project, install <code className="text-[#F4F4F5]">@erris/sdk</code>, and send your first runtime error event in under two minutes.
+              <h1 className="text-[17px] font-semibold text-[#171717]">Welcome to Erris</h1>
+              <p className="text-xs leading-relaxed text-[#737373]">
+                Set up your workspace, create a project, install the JavaScript or Python SDK, and send your first runtime error event in under two minutes.
               </p>
               <div className="grid gap-3 pt-2 sm:grid-cols-3">
-                <div className="rounded-md border border-[#272D38] bg-[#11141B] p-3">
-                  <div className="text-xs font-medium text-[#F4F4F5]">1. Workspace & Key</div>
-                  <div className="mt-1 text-[11px] text-[#71717A]">
+                <div className="rounded-md border border-[#EAEAEA] bg-[#FAFAFA] p-3">
+                  <div className="text-xs font-medium text-[#171717]">1. Workspace & Key</div>
+                  <div className="mt-1 text-[11px] text-[#737373]">
                     Isolated org and scoped ingest key.
                   </div>
                 </div>
-                <div className="rounded-md border border-[#272D38] bg-[#11141B] p-3">
-                  <div className="text-xs font-medium text-[#F4F4F5]">2. Zero-Dep SDK</div>
-                  <div className="mt-1 text-[11px] text-[#71717A]">
+                <div className="rounded-md border border-[#EAEAEA] bg-[#FAFAFA] p-3">
+                  <div className="text-xs font-medium text-[#171717]">2. Zero-Dep SDK</div>
+                  <div className="mt-1 text-[11px] text-[#737373]">
                     PII-scrubbed batches with jittered retries.
                   </div>
                 </div>
-                <div className="rounded-md border border-[#272D38] bg-[#11141B] p-3">
-                  <div className="text-xs font-medium text-[#F4F4F5]">3. AI & MCP Ready</div>
-                  <div className="mt-1 text-[11px] text-[#71717A]">
+                <div className="rounded-md border border-[#EAEAEA] bg-[#FAFAFA] p-3">
+                  <div className="text-xs font-medium text-[#171717]">3. AI & MCP Ready</div>
+                  <div className="mt-1 text-[11px] text-[#737373]">
                     Investigate root causes from your IDE or UI.
                   </div>
                 </div>
@@ -262,8 +262,8 @@ app.add_middleware(ErrisAsgiMiddleware)`,
           {step === 2 && (
             <form onSubmit={handleCreateOrg} className="space-y-4">
               <div>
-                <h1 className="text-base font-semibold text-[#F4F4F5]">Create Workspace</h1>
-                <p className="mt-0.5 text-xs text-[#A1A1AA]">
+                <h1 className="text-base font-semibold text-[#171717]">Create Workspace</h1>
+                <p className="mt-0.5 text-xs text-[#737373]">
                   Workspaces isolate projects, team members, and API keys.
                 </p>
               </div>
@@ -291,22 +291,22 @@ app.add_middleware(ErrisAsgiMiddleware)`,
           {step === 3 && (
             <form onSubmit={handleCreateProject} className="space-y-4">
               <div>
-                <h1 className="text-base font-semibold text-[#F4F4F5]">Create Project & Select Platform</h1>
-                <p className="mt-0.5 text-xs text-[#A1A1AA]">
+                <h1 className="text-base font-semibold text-[#171717]">Create Project & Select Platform</h1>
+                <p className="mt-0.5 text-xs text-[#737373]">
                   Each project receives a dedicated ingest API key.
                 </p>
               </div>
 
               {orgs.length > 1 && (
                 <div className="space-y-1.5">
-                  <label htmlFor="orgSelect" className="block text-xs font-medium text-[#A1A1AA]">
+                  <label htmlFor="orgSelect" className="block text-xs font-medium text-[#171717]">
                     Workspace
                   </label>
                   <select
                     id="orgSelect"
                     value={selectedOrgId}
                     onChange={(e) => setSelectedOrgId(e.target.value)}
-                    className="h-8 w-full rounded-md border border-[#272D38] bg-[#0B0D12] px-2.5 text-[13px] text-[#F4F4F5]"
+                    className="h-8 w-full rounded-md border border-[#EAEAEA] bg-[#FFFFFF] px-2.5 text-[13px] text-[#171717]"
                   >
                     {orgs.map((o) => (
                       <option key={o.id} value={o.id}>
@@ -327,8 +327,8 @@ app.add_middleware(ErrisAsgiMiddleware)`,
               />
 
               <div className="space-y-1.5">
-                <span className="block text-xs font-medium text-[#A1A1AA]">Platform</span>
-                <div className="grid gap-2.5 sm:grid-cols-2">
+                <span className="block text-xs font-medium text-[#171717]">Platform</span>
+                <div className="grid gap-2 sm:grid-cols-2">
                   {PLATFORMS.map((p) => {
                     const Icon = p.icon;
                     const selected = platform === p.id;
@@ -337,20 +337,20 @@ app.add_middleware(ErrisAsgiMiddleware)`,
                         key={p.id}
                         type="button"
                         onClick={() => setPlatform(p.id)}
-                        className={`flex items-start gap-3 rounded-md border p-3 text-left transition-colors ${
+                        className={`flex items-start gap-3 rounded-md border p-3 text-left transition-colors duration-150 ${
                           selected
-                            ? "border-[#8B5CF6] bg-[rgba(139,92,246,0.12)]"
-                            : "border-[#272D38] bg-[#11141B] hover:border-[#343C4A]"
+                            ? "border-[#635BFF] bg-[#635BFF]/[0.05]"
+                            : "border-[#EAEAEA] bg-[#FFFFFF] hover:bg-[#F7F7F8]"
                         }`}
                       >
                         <Icon
                           className={`mt-0.5 h-4 w-4 shrink-0 ${
-                            selected ? "text-[#A78BFA]" : "text-[#71717A]"
+                            selected ? "text-[#635BFF]" : "text-[#737373]"
                           }`}
                         />
                         <div>
-                          <div className="text-xs font-medium text-[#F4F4F5]">{p.name}</div>
-                          <div className="text-[11px] text-[#71717A]">{p.desc}</div>
+                          <div className="text-xs font-medium text-[#171717]">{p.name}</div>
+                          <div className="text-[11px] text-[#737373]">{p.desc}</div>
                         </div>
                       </button>
                     );
@@ -375,24 +375,24 @@ app.add_middleware(ErrisAsgiMiddleware)`,
             <div className="space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <h1 className="text-base font-semibold text-[#F4F4F5]">Configure `@erris/sdk`</h1>
-                  <p className="mt-0.5 text-xs text-[#A1A1AA]">
+                  <h1 className="text-base font-semibold text-[#171717]">Configure SDK</h1>
+                  <p className="mt-0.5 text-xs text-[#737373]">
                     Install the SDK and send a test event to verify ingestion.
                   </p>
                 </div>
                 <Badge tone="success">Project Ready</Badge>
               </div>
 
-              <div className="rounded-md border border-[#272D38] bg-[#0B0D12] p-3">
+              <div className="rounded-md border border-[#EAEAEA] bg-[#FAFAFA] p-3">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-[11px] font-medium text-[#A1A1AA]">
-                    Ingest API Key (shown once — store in <code className="text-[#F4F4F5]">ERRIS_API_KEY</code>)
+                  <span className="text-[11px] font-medium text-[#737373]">
+                    Ingest API Key (shown once — store in <code className="text-[#171717]">ERRIS_API_KEY</code>)
                   </span>
                   <div className="flex items-center gap-1.5">
                     <button
                       type="button"
                       onClick={() => setRevealKey((v) => !v)}
-                      className="inline-flex items-center gap-1 rounded border border-[#272D38] bg-[#202631] px-2 py-1 text-[11px] text-[#A1A1AA] hover:text-[#F4F4F5]"
+                      className="inline-flex items-center gap-1 rounded border border-[#EAEAEA] bg-[#FFFFFF] px-2 py-1 text-[11px] text-[#737373] hover:text-[#171717]"
                     >
                       {revealKey ? <EyeOff className="h-3 w-3" /> : <Eye className="h-3 w-3" />}
                       {revealKey ? "Mask" : "Reveal"}
@@ -400,14 +400,14 @@ app.add_middleware(ErrisAsgiMiddleware)`,
                     <CopyButton value={createdKey} />
                   </div>
                 </div>
-                <div className="mt-2 truncate font-mono text-xs text-[#22C55E]">
+                <div className="mt-2 truncate font-mono text-xs text-[#16A34A]">
                   {revealKey ? createdKey : maskedKey}
                 </div>
               </div>
 
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-medium text-[#A1A1AA]">1. Install package</span>
+                  <span className="text-xs font-medium text-[#737373]">1. Install package</span>
                   <CopyButton
                     value={
                       sdkTab === "python" || sdkTab === "fastapi"
@@ -416,7 +416,7 @@ app.add_middleware(ErrisAsgiMiddleware)`,
                     }
                   />
                 </div>
-                <pre className="rounded-md border border-[#272D38] bg-[#0B0D12] px-3 py-2 text-xs text-[#F4F4F5]">
+                <pre className="rounded-md border border-[#EAEAEA] bg-[#F7F7F8] px-3 py-2 font-mono text-xs text-[#171717]">
                   {sdkTab === "python" || sdkTab === "fastapi"
                     ? "pip install erris-sdk"
                     : "npm install @erris/sdk"}
@@ -440,7 +440,7 @@ app.add_middleware(ErrisAsgiMiddleware)`,
                   <div className="absolute right-2 top-2">
                     <CopyButton value={snippetByTab[sdkTab] ?? ""} />
                   </div>
-                  <pre className="overflow-x-auto rounded-md border border-[#272D38] bg-[#0B0D12] p-3 text-xs leading-relaxed text-[#F4F4F5]">
+                  <pre className="overflow-x-auto rounded-md border border-[#EAEAEA] bg-[#F7F7F8] p-3 font-mono text-xs leading-relaxed text-[#171717]">
                     {snippetByTab[sdkTab]}
                   </pre>
                 </div>
@@ -469,11 +469,11 @@ app.add_middleware(ErrisAsgiMiddleware)`,
 
           {step === 5 && createdProjectId && (
             <div className="space-y-4">
-              <div className="flex items-center gap-2.5 text-[#22C55E]">
+              <div className="flex items-center gap-2.5 text-[#16A34A]">
                 <CheckCircle2 className="h-5 w-5" />
-                <h1 className="text-base font-semibold text-[#F4F4F5]">Integration Verified</h1>
+                <h1 className="text-base font-semibold text-[#171717]">Integration Verified</h1>
               </div>
-              <p className="text-xs text-[#A1A1AA]">
+              <p className="text-xs text-[#737373]">
                 {testResult ?? "Your test event was accepted by the ingestion pipeline."} The async worker will group it into an issue momentarily.
               </p>
               <div className="flex justify-end pt-2">

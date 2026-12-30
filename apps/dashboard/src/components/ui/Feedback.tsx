@@ -40,12 +40,12 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         {toasts.map((t) => (
           <div
             key={t.id}
-            className={`pointer-events-auto rounded-md border px-3 py-2 text-xs font-medium shadow-lg ${
+            className={`pointer-events-auto rounded-md border px-3 py-2 text-xs font-medium shadow-sm ${
               t.tone === "danger"
-                ? "border-[#EF5350]/40 bg-[#202631] text-[#EF5350]"
+                ? "border-[#DC2626]/30 bg-[#FFFFFF] text-[#DC2626]"
                 : t.tone === "success"
-                  ? "border-[#22C55E]/40 bg-[#202631] text-[#22C55E]"
-                  : "border-[#272D38] bg-[#202631] text-[#F4F4F5]"
+                  ? "border-[#16A34A]/30 bg-[#FFFFFF] text-[#16A34A]"
+                  : "border-[#EAEAEA] bg-[#FFFFFF] text-[#171717]"
             }`}
           >
             {t.message}
@@ -57,7 +57,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 }
 
 export function Skeleton({ className = "h-4 w-full" }: { className?: string }) {
-  return <div className={`animate-pulse rounded bg-[#202631] ${className}`} />;
+  return <div className={`animate-pulse rounded bg-[#F7F7F8] ${className}`} />;
 }
 
 export function EmptyState({
@@ -72,10 +72,10 @@ export function EmptyState({
   action?: ReactNode;
 }) {
   return (
-    <div className="flex flex-col items-center justify-center rounded-lg border border-dashed border-[#272D38] bg-[#171B24]/50 px-6 py-10 text-center">
-      {icon && <div className="mb-3 text-[#71717A]">{icon}</div>}
-      <h3 className="text-sm font-medium text-[#F4F4F5]">{title}</h3>
-      <p className="mt-1 max-w-md text-xs text-[#A1A1AA]">{description}</p>
+    <div className="flex flex-col items-center justify-center rounded-md border border-dashed border-[#EAEAEA] bg-[#FAFAFA] px-6 py-10 text-center">
+      {icon && <div className="mb-3 text-[#A3A3A3]">{icon}</div>}
+      <h3 className="text-sm font-medium text-[#171717]">{title}</h3>
+      <p className="mt-1 max-w-md text-xs text-[#737373]">{description}</p>
       {action && <div className="mt-4">{action}</div>}
     </div>
   );
@@ -91,7 +91,7 @@ export function ErrorState({
   return (
     <div
       role="alert"
-      className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#EF5350]/30 bg-[#EF5350]/10 px-4 py-3 text-xs text-[#EF5350]"
+      className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-[#DC2626]/25 bg-[#DC2626]/5 px-4 py-3 text-xs text-[#DC2626]"
     >
       <div className="flex items-center gap-2">
         <AlertCircle className="h-4 w-4 shrink-0" />
@@ -101,7 +101,7 @@ export function ErrorState({
         <button
           type="button"
           onClick={onRetry}
-          className="rounded border border-[#EF5350]/40 px-2.5 py-1 text-[11px] font-medium hover:bg-[#EF5350]/15"
+          className="rounded border border-[#DC2626]/30 bg-[#FFFFFF] px-2.5 py-1 text-[11px] font-medium hover:bg-[#DC2626]/10"
         >
           Retry
         </button>
@@ -129,9 +129,9 @@ export function CopyButton({ value, label = "Copy" }: { value: string; label?: s
     <button
       type="button"
       onClick={handleCopy}
-      className="inline-flex items-center gap-1 rounded border border-[#272D38] bg-[#202631] px-2 py-1 text-[11px] font-medium text-[#A1A1AA] transition-colors hover:text-[#F4F4F5]"
+      className="inline-flex items-center gap-1 rounded border border-[#EAEAEA] bg-[#FFFFFF] px-2 py-1 text-[11px] font-medium text-[#737373] transition-colors duration-150 hover:bg-[#F7F7F8] hover:text-[#171717]"
     >
-      {copied ? <Check className="h-3 w-3 text-[#22C55E]" /> : <Copy className="h-3 w-3" />}
+      {copied ? <Check className="h-3 w-3 text-[#16A34A]" /> : <Copy className="h-3 w-3" />}
       {copied ? "Copied" : label}
     </button>
   );

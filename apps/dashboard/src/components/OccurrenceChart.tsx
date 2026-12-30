@@ -29,37 +29,38 @@ export function OccurrenceChart({
     <Card className="p-4">
       <SectionHeader title={title} description={description} />
       {data.length === 0 ? (
-        <div className="mt-4 flex h-44 items-center justify-center rounded-md border border-dashed border-[#272D38] bg-[#0B0D12]/50 text-xs text-[#71717A]">
+        <div className="mt-4 flex h-44 items-center justify-center rounded-md border border-dashed border-[#EAEAEA] bg-[#FAFAFA] text-xs text-[#737373]">
           No event activity recorded yet.
         </div>
       ) : (
         <div className="mt-4 h-48 w-full">
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={data} margin={{ top: 4, right: 8, left: -16, bottom: 0 }}>
-              <CartesianGrid stroke="#272D38" strokeDasharray="3 3" vertical={false} />
+              <CartesianGrid stroke="#EAEAEA" strokeDasharray="3 3" vertical={false} />
               <XAxis
                 dataKey="label"
-                tick={{ fontSize: 11, fill: "#71717A" }}
-                axisLine={{ stroke: "#272D38" }}
+                tick={{ fontSize: 11, fill: "#737373" }}
+                axisLine={{ stroke: "#EAEAEA" }}
                 tickLine={false}
               />
               <YAxis
                 allowDecimals={false}
-                tick={{ fontSize: 11, fill: "#71717A" }}
+                tick={{ fontSize: 11, fill: "#737373" }}
                 axisLine={false}
                 tickLine={false}
               />
               <Tooltip
-                cursor={{ fill: "rgba(139, 92, 246, 0.08)" }}
+                cursor={{ fill: "rgba(99, 91, 255, 0.06)" }}
                 contentStyle={{
-                  backgroundColor: "#202631",
-                  borderColor: "#272D38",
+                  backgroundColor: "#FFFFFF",
+                  borderColor: "#EAEAEA",
                   borderRadius: "6px",
                   fontSize: "12px",
-                  color: "#F4F4F5",
+                  color: "#171717",
+                  boxShadow: "0 2px 8px rgba(0,0,0,0.06)",
                 }}
               />
-              <Bar dataKey="count" fill="#8B5CF6" radius={[3, 3, 0, 0]} maxBarSize={36} />
+              <Bar dataKey="count" fill="#635BFF" radius={[2, 2, 0, 0]} maxBarSize={32} />
             </BarChart>
           </ResponsiveContainer>
         </div>

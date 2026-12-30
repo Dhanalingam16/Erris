@@ -83,7 +83,7 @@ export default function AccountSettingsPage() {
   const linkedMap = new Map(identities.map((i) => [i.provider, i]));
 
   return (
-    <AppShell breadcrumbs={[{ label: "Account" }, { label: "Security & Linked Accounts" }]}>
+    <AppShell breadcrumbs={[{ label: "Account" }, { label: "Security & Providers" }]}>
       <div className="mx-auto max-w-3xl space-y-6">
         <PageHeader
           title="Account & Connected Providers"
@@ -104,13 +104,13 @@ export default function AccountSettingsPage() {
               <Skeleton className="h-10 w-full" />
             </div>
           ) : (
-            <div className="mt-4 divide-y divide-[#272D38] rounded-md border border-[#272D38] bg-[#11141B]">
+            <div className="mt-4 divide-y divide-[#EAEAEA] rounded-md border border-[#EAEAEA] bg-[#FFFFFF]">
               {(["google", "github"] as const).map((provider) => {
                 const linked = linkedMap.get(provider);
                 return (
                   <div key={provider} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
                     <div>
-                      <div className="flex items-center gap-2 text-sm font-medium capitalize text-[#F4F4F5]">
+                      <div className="flex items-center gap-2 text-sm font-medium capitalize text-[#171717]">
                         <span>{provider}</span>
                         {linked ? (
                           <Badge tone="success">Linked</Badge>
@@ -118,7 +118,7 @@ export default function AccountSettingsPage() {
                           <Badge tone="neutral">Not linked</Badge>
                         )}
                       </div>
-                      <div className="text-xs text-[#71717A]">
+                      <div className="text-xs text-[#737373]">
                         {linked ? linked.email : `Link your ${provider} identity to sign in faster`}
                       </div>
                     </div>
@@ -151,17 +151,17 @@ export default function AccountSettingsPage() {
               <Skeleton className="h-8 w-full" />
             </div>
           ) : sessions.length === 0 ? (
-            <p className="mt-3 text-xs text-[#71717A]">No active cookie sessions found.</p>
+            <p className="mt-3 text-xs text-[#737373]">No active cookie sessions found.</p>
           ) : (
-            <ul className="mt-4 divide-y divide-[#272D38] rounded-md border border-[#272D38] bg-[#11141B]">
+            <ul className="mt-4 divide-y divide-[#EAEAEA] rounded-md border border-[#EAEAEA] bg-[#FFFFFF]">
               {sessions.map((s) => (
                 <li key={s.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 text-xs">
                   <div>
-                    <div className="flex items-center gap-1.5 font-medium text-[#F4F4F5]">
-                      <ShieldCheck className="h-3.5 w-3.5 text-[#22C55E]" />
+                    <div className="flex items-center gap-1.5 font-medium text-[#171717]">
+                      <ShieldCheck className="h-3.5 w-3.5 text-[#16A34A]" />
                       <span>{s.ip_address || "Unknown IP"}</span>
                     </div>
-                    <div className="truncate text-[11px] text-[#71717A]">
+                    <div className="truncate text-[11px] text-[#737373]">
                       {s.user_agent || "Browser session"} · Expires {new Date(s.expires_at).toLocaleDateString()}
                     </div>
                   </div>
@@ -204,7 +204,7 @@ export default function AccountSettingsPage() {
                 onChange={(e) => setConfirmPassword(e.target.value)}
               />
             ) : (
-              <p className="text-xs text-[#A1A1AA]">
+              <p className="text-xs text-[#737373]">
                 You will be redirected to {linkProvider} to verify ownership of the account.
               </p>
             )}

@@ -22,26 +22,26 @@ export function DataTable<T>({
   onRowClick?: (row: T) => void;
 }) {
   return (
-    <div className="overflow-x-auto rounded-lg border border-[#272D38] bg-[#171B24]">
+    <div className="overflow-x-auto rounded-md border border-[#EAEAEA] bg-[#FFFFFF]">
       <table className="w-full border-collapse text-left text-[13px]">
         <thead>
-          <tr className="border-b border-[#272D38] bg-[#11141B] text-[11px] font-medium uppercase tracking-wider text-[#71717A]">
+          <tr className="border-b border-[#EAEAEA] bg-[#FAFAFA] text-[11px] font-medium uppercase tracking-wider text-[#737373]">
             {columns.map((col) => (
               <th
                 key={col.key}
-                className={`px-3.5 py-2.5 ${col.align === "right" ? "text-right" : ""} ${col.className ?? ""}`}
+                className={`px-3.5 py-2 font-medium ${col.align === "right" ? "text-right" : ""} ${col.className ?? ""}`}
               >
                 {col.header}
               </th>
             ))}
           </tr>
         </thead>
-        <tbody className="divide-y divide-[#272D38]">
+        <tbody className="divide-y divide-[#EAEAEA]">
           {rows.map((row) => (
             <tr
               key={rowKey(row)}
               onClick={onRowClick ? () => onRowClick(row) : undefined}
-              className={`transition-colors hover:bg-[#1D222D] ${
+              className={`transition-colors duration-150 hover:bg-[#F7F7F8] ${
                 onRowClick ? "cursor-pointer" : ""
               }`}
             >

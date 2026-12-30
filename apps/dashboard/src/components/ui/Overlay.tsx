@@ -22,7 +22,7 @@ export function Tabs({
   return (
     <div
       role="tablist"
-      className="flex flex-wrap items-center gap-1 border-b border-[#272D38]"
+      className="flex flex-wrap items-center gap-1 border-b border-[#EAEAEA]"
     >
       {items.map((item) => {
         const active = item.id === activeId;
@@ -33,15 +33,15 @@ export function Tabs({
             role="tab"
             aria-selected={active}
             onClick={() => onChange(item.id)}
-            className={`relative -mb-px flex items-center gap-1.5 border-b-2 px-3 py-2 text-xs font-medium transition-colors ${
+            className={`relative -mb-px flex items-center gap-1.5 border-b-2 px-3 py-2 text-xs font-medium transition-colors duration-150 ${
               active
-                ? "border-[#8B5CF6] text-[#F4F4F5]"
-                : "border-transparent text-[#A1A1AA] hover:text-[#F4F4F5]"
+                ? "border-[#635BFF] text-[#171717]"
+                : "border-transparent text-[#737373] hover:text-[#171717]"
             }`}
           >
             {item.label}
             {item.count !== undefined && (
-              <span className="rounded bg-[#202631] px-1.5 py-0.5 text-[10px] font-mono text-[#A1A1AA]">
+              <span className="rounded bg-[#F7F7F8] px-1.5 py-0.5 text-[10px] font-mono text-[#737373]">
                 {item.count}
               </span>
             )}
@@ -58,7 +58,7 @@ export function Tooltip({ label, children }: { label: string; children: ReactNod
       {children}
       <span
         role="tooltip"
-        className="pointer-events-none absolute left-full top-1/2 z-50 ml-2 -translate-y-1/2 whitespace-nowrap rounded border border-[#272D38] bg-[#202631] px-2 py-1 text-[11px] text-[#F4F4F5] opacity-0 shadow-md transition-opacity group-hover/tip:opacity-100"
+        className="pointer-events-none absolute left-full top-1/2 z-50 ml-2 -translate-y-1/2 whitespace-nowrap rounded border border-[#EAEAEA] bg-[#171717] px-2 py-1 text-[11px] text-[#FFFFFF] opacity-0 shadow-sm transition-opacity duration-150 group-hover/tip:opacity-100"
       >
         {label}
       </span>
@@ -94,7 +94,7 @@ export function Dropdown({
       {open && (
         <div
           onClick={() => setOpen(false)}
-          className={`absolute z-40 mt-1.5 min-w-[180px] rounded-lg border border-[#272D38] bg-[#202631] p-1 shadow-lg ${
+          className={`absolute z-40 mt-1.5 min-w-[180px] rounded-md border border-[#EAEAEA] bg-[#FFFFFF] p-1 shadow-md ${
             align === "right" ? "right-0" : "left-0"
           }`}
         >
@@ -135,17 +135,17 @@ export function Modal({
     <div
       role="dialog"
       aria-modal="true"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-[2px]"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#171717]/30 p-4"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-md rounded-lg border border-[#272D38] bg-[#171B24] shadow-xl"
+        className="w-full max-w-md rounded-md border border-[#EAEAEA] bg-[#FFFFFF] shadow-lg"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-start justify-between border-b border-[#272D38] px-5 py-3.5">
+        <div className="flex items-start justify-between border-b border-[#EAEAEA] px-5 py-3.5">
           <div>
-            <h3 className="text-sm font-semibold text-[#F4F4F5]">{title}</h3>
-            {description && <p className="mt-0.5 text-xs text-[#A1A1AA]">{description}</p>}
+            <h3 className="text-sm font-semibold text-[#171717]">{title}</h3>
+            {description && <p className="mt-0.5 text-xs text-[#737373]">{description}</p>}
           </div>
           <IconButton label="Close modal" onClick={onClose}>
             <X className="h-4 w-4" />
@@ -153,7 +153,7 @@ export function Modal({
         </div>
         <div className="p-5">{children}</div>
         {footer && (
-          <div className="flex justify-end gap-2 border-t border-[#272D38] px-5 py-3">{footer}</div>
+          <div className="flex justify-end gap-2 border-t border-[#EAEAEA] px-5 py-3">{footer}</div>
         )}
       </div>
     </div>

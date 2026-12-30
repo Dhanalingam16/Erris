@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
-import { Activity, AlertTriangle, CheckCircle2, Tag, Terminal } from "lucide-react";
+import { Activity, AlertCircle, CheckCircle2, Tag, Terminal } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { OccurrenceChart } from "@/components/OccurrenceChart";
 import { Button } from "@/components/ui/Button";
@@ -78,8 +78,8 @@ export default function ProjectOverviewPage() {
       header: "Issue",
       render: (issue) => (
         <div className="min-w-0">
-          <div className="truncate font-medium text-[#F4F4F5]">{issue.title}</div>
-          <div className="truncate font-mono text-[11px] text-[#71717A]">
+          <div className="truncate font-medium text-[#171717]">{issue.title}</div>
+          <div className="truncate font-mono text-[11px] text-[#737373]">
             {issue.culprit || "Unknown location"}
           </div>
         </div>
@@ -107,14 +107,16 @@ export default function ProjectOverviewPage() {
       key: "events",
       header: "Events",
       align: "right",
-      render: (issue) => <span className="font-mono text-xs text-[#F4F4F5]">{issue.event_count}</span>,
+      render: (issue) => (
+        <span className="font-mono text-xs font-medium text-[#171717]">{issue.event_count}</span>
+      ),
     },
     {
       key: "last_seen",
       header: "Last Seen",
       align: "right",
       render: (issue) => (
-        <span className="text-xs text-[#71717A]">
+        <span className="text-xs text-[#737373]">
           {new Date(issue.last_seen).toLocaleString()}
         </span>
       ),
@@ -126,29 +128,29 @@ export default function ProjectOverviewPage() {
       label: "Unresolved Issues",
       value: unresolvedCount,
       hint: "Active grouped errors",
-      icon: AlertTriangle,
-      tone: "text-[#EF5350]",
+      icon: AlertCircle,
+      tone: "text-[#DC2626]",
     },
     {
       label: "Total Events",
       value: totalEvents,
       hint: "Captured occurrences",
       icon: Activity,
-      tone: "text-[#8B5CF6]",
+      tone: "text-[#635BFF]",
     },
     {
       label: "Tracked Releases",
       value: releases.length,
       hint: "Versions with telemetry",
       icon: Tag,
-      tone: "text-[#38BDF8]",
+      tone: "text-[#2563EB]",
     },
     {
       label: "Resolved Issues",
       value: resolvedCount,
       hint: "Marked fixed",
       icon: CheckCircle2,
-      tone: "text-[#22C55E]",
+      tone: "text-[#16A34A]",
     },
   ];
 
@@ -164,35 +166,35 @@ export default function ProjectOverviewPage() {
         </Link>
       }
     >
-      <div className="space-y-6">
+      <div className="space-y-5">
         <PageHeader
-          title="Project Overview"
+          title="Overview"
           description="Real-time error telemetry, grouped issues, and release activity"
         />
 
         {error && <ErrorState message={error} onRetry={loadData} />}
 
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid divide-y divide-[#EAEAEA] rounded-md border border-[#EAEAEA] bg-[#FFFFFF] sm:grid-cols-2 sm:divide-x sm:divide-y-0 lg:grid-cols-4">
           {metrics.map((m) => {
             const Icon = m.icon;
             return (
-              <Card key={m.label} className="p-4">
+              <div key={m.label} className="p-4">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-medium text-[#A1A1AA]">{m.label}</span>
-                  <Icon className={`h-4 w-4 ${m.tone}`} />
+                  <span className="text-xs font-medium text-[#737373]">{m.label}</span>
+                  <Icon className={`h-3.5 w-3.5 ${m.tone}`} />
                 </div>
-                <div className="mt-2 text-2xl font-semibold tracking-tight text-[#F4F4F5]">
-                  {loading ? <Skeleton className="h-7 w-14" /> : m.value}
+                <div className="mt-1.5 text-xl font-semibold tracking-tight text-[#171717]">
+                  {loading ? <Skeleton className="h-6 w-12" /> : m.value}
                 </div>
-                <div className="mt-1 text-[11px] text-[#71717A]">{m.hint}</div>
-              </Card>
+                <div className="mt-0.5 text-[11px] text-[#A3A3A3]">{m.hint}</div>
+              </div>
             );
           })}
         </div>
 
         <OccurrenceChart
           data={chartData}
-          title="Error Activity"
+          title="Error Events Over Time"
           description="Event volume grouped by latest occurrence date"
         />
 
@@ -203,9 +205,9 @@ export default function ProjectOverviewPage() {
             actions={
               <Link
                 href={`/projects/${projectId}/issues`}
-                className="text-xs font-medium text-[#A78BFA] hover:underline"
+                className="text-xs font-medium text-[#635BFF] hover:text-[#5146E5]"
               >
-                Open Issues Explorer &rarr;
+                Open Issues Explorer →
               </Link>
             }
           />
@@ -220,12 +222,18 @@ export default function ProjectOverviewPage() {
             <EmptyState
               icon={<Terminal className="h-7 w-7" />}
               title="No runtime errors captured yet"
-              description="Install @erris/sdk in your application and point it at your Erris endpoint with a project API key."
+              description="Install @erris/sdk or erris-sdk in your application and point it at your Erris endpoint with a project ingest key."
               action={
                 <div className="flex flex-col items-center gap-3">
-                  <div className="flex items-center gap-2 rounded-md border border-[#272D38] bg-[#0B0D12] px-3 py-1.5 font-mono text-xs text-[#F4F4F5]">
-                    <span>npm install @erris/sdk</span>
-                    <CopyButton value="npm install @erris/sdk" />
+                  <div className="flex flex-wrap items-center justify-center gap-2">
+                    <div className="flex items-center gap-2 rounded-md border border-[#EAEAEA] bg-[#FFFFFF] px-3 py-1.5 font-mono text-xs text-[#171717]">
+                      <span>npm install @erris/sdk</span>
+                      <CopyButton value="npm install @erris/sdk" />
+                    </div>
+                    <div className="flex items-center gap-2 rounded-md border border-[#EAEAEA] bg-[#FFFFFF] px-3 py-1.5 font-mono text-xs text-[#171717]">
+                      <span>pip install erris-sdk</span>
+                      <CopyButton value="pip install erris-sdk" />
+                    </div>
                   </div>
                   <Link href={`/projects/${projectId}/settings`}>
                     <Button size="sm" variant="secondary">

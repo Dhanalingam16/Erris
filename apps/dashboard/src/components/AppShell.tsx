@@ -2,18 +2,21 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import {
-  AlertTriangle,
-  BarChart3,
+  Activity,
+  AlertCircle,
+  Bell,
   ChevronRight,
-  KeyRound,
+  FolderKanban,
+  LayoutDashboard,
   LogOut,
   Menu,
   PanelLeftClose,
   PanelLeftOpen,
   Plug,
-  Plus,
+  Search,
+  Settings,
   ShieldCheck,
   Tag,
   Users,
@@ -51,6 +54,7 @@ export function AppShell({
   const [projects, setProjects] = useState<Project[]>([]);
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
 
   useEffect(() => {
     const saved = window.localStorage.getItem("erris_sidebar_collapsed");
@@ -108,20 +112,29 @@ export function AppShell({
 
   const activeProject = projects.find((p) => p.id === projectId) ?? projects[0];
 
-  const projectNav = activeProject
+  function handleQuickSearch(e: FormEvent) {
+    e.preventDefault();
+    if (!activeProject || !searchQuery.trim()) return;
+    router.push(`/projects/${activeProject.id}/issues?q=${encodeURIComponent(searchQuery.trim())}`);
+  }
+
+  const primaryNav = activeProject
     ? [
-        { href: `/projects/${activeProject.id}`, label: "Overview", icon: BarChart3 },
-        { href: `/projects/${activeProject.id}/issues`, label: "Issues", icon: AlertTriangle },
+        { href: `/projects/${activeProject.id}`, label: "Overview", icon: LayoutDashboard },
+        { href: `/projects/${activeProject.id}/issues`, label: "Issues", icon: AlertCircle },
+        { href: `/projects/${activeProject.id}/events`, label: "Events", icon: Activity },
         { href: `/projects/${activeProject.id}/releases`, label: "Releases", icon: Tag },
-        { href: `/projects/${activeProject.id}/settings`, label: "Settings & Keys", icon: KeyRound },
       ]
     : [];
 
   const workspaceNav = [
+    { href: "/projects", label: "Projects", icon: FolderKanban },
     { href: "/integrations", label: "Integrations", icon: Plug },
-    { href: "/team", label: "Team", icon: Users },
-    { href: "/settings/account", label: "Account", icon: ShieldCheck },
-    { href: "/onboarding", label: "New Project", icon: Plus },
+    {
+      href: activeProject ? `/projects/${activeProject.id}/settings` : "/settings/account",
+      label: "Settings",
+      icon: Settings,
+    },
   ];
 
   const initials = (user?.full_name || user?.email || "E")
@@ -134,14 +147,14 @@ export function AppShell({
     const isCompact = !isMobile && collapsed;
 
     return (
-      <div className="flex h-full flex-col justify-between">
+      <div className="flex h-full flex-col justify-between bg-[#FAFAFA]">
         <div>
-          <div className="flex h-13 items-center justify-between border-b border-[#272D38] px-3.5">
-            <Link href="/" className="flex items-center gap-2.5 text-sm font-semibold tracking-tight">
-              <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-[#8B5CF6] text-xs font-bold text-white shadow-xs">
+          <div className="flex h-12 items-center justify-between border-b border-[#EAEAEA] px-3.5">
+            <Link href="/" className="flex items-center gap-2 text-sm font-semibold tracking-tight">
+              <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-[#635BFF] text-[11px] font-bold text-white">
                 E
               </span>
-              {!isCompact && <span className="text-[#F4F4F5]">Erris</span>}
+              {!isCompact && <span className="text-[#171717]">Erris</span>}
             </Link>
             {isMobile ? (
               <IconButton label="Close navigation" onClick={() => setMobileOpen(false)}>
@@ -161,77 +174,51 @@ export function AppShell({
             )}
           </div>
 
-          {!isCompact && (orgs.length > 0 || projects.length > 0) && (
-            <div className="space-y-2 border-b border-[#272D38] p-3">
-              {orgs.length > 0 && (
-                <div>
-                  <label htmlFor="workspace-select" className="sr-only">
-                    Workspace
-                  </label>
-                  <select
-                    id="workspace-select"
-                    value={selectedOrgId}
-                    onChange={(e) => handleOrgChange(e.target.value)}
-                    className="h-7 w-full rounded border border-[#272D38] bg-[#0B0D12] px-2 text-xs text-[#A1A1AA] focus:border-[#8B5CF6] focus:outline-none"
-                  >
-                    {orgs.map((o) => (
-                      <option key={o.id} value={o.id}>
-                        {o.name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              )}
-
-              {projects.length > 0 && (
-                <div>
-                  <label htmlFor="project-select" className="sr-only">
-                    Active project
-                  </label>
-                  <select
-                    id="project-select"
-                    value={activeProject?.id ?? ""}
-                    onChange={(e) => {
-                      setMobileOpen(false);
-                      router.push(`/projects/${e.target.value}`);
-                    }}
-                    className="h-8 w-full rounded-md border border-[#272D38] bg-[#171B24] px-2.5 text-xs font-medium text-[#F4F4F5] focus:border-[#8B5CF6] focus:outline-none"
-                  >
-                    {projects.map((p) => (
-                      <option key={p.id} value={p.id}>
-                        {p.name} · {p.platform}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              )}
+          {!isCompact && orgs.length > 0 && (
+            <div className="border-b border-[#EAEAEA] p-2.5">
+              <label htmlFor="workspace-select" className="sr-only">
+                Workspace
+              </label>
+              <select
+                id="workspace-select"
+                value={selectedOrgId}
+                onChange={(e) => handleOrgChange(e.target.value)}
+                className="h-7 w-full rounded-md border border-[#EAEAEA] bg-[#FFFFFF] px-2 text-xs font-medium text-[#171717] transition-colors focus:border-[#635BFF] focus:outline-none"
+              >
+                {orgs.map((o) => (
+                  <option key={o.id} value={o.id}>
+                    {o.name}
+                  </option>
+                ))}
+              </select>
             </div>
           )}
 
           <nav aria-label="Primary navigation" className="space-y-4 p-2.5">
-            {projectNav.length > 0 && (
+            {primaryNav.length > 0 && (
               <div className="space-y-0.5">
                 {!isCompact && (
-                  <div className="px-2 pb-1 text-[10px] font-semibold uppercase tracking-wider text-[#71717A]">
-                    Project
+                  <div className="px-2 pb-1 text-[10px] font-semibold uppercase tracking-wider text-[#A3A3A3]">
+                    Monitor
                   </div>
                 )}
-                {projectNav.map((item) => {
+                {primaryNav.map((item) => {
                   const Icon = item.icon;
                   const active =
                     pathname === item.href ||
-                    (item.label === "Issues" && pathname.includes("/issues"));
+                    (item.label === "Issues" && pathname.includes("/issues")) ||
+                    (item.label === "Events" && pathname.includes("/events"));
                   const link = (
                     <Link
                       key={item.href}
                       href={item.href}
                       onClick={() => setMobileOpen(false)}
-                      className={`flex items-center gap-2.5 rounded-md px-2.5 py-1.5 text-[13px] font-medium transition-colors ${
+                      className={`flex items-center gap-2.5 rounded-md px-2.5 py-1.5 text-[13px] font-medium transition-colors duration-150 ${
                         isCompact ? "justify-center" : ""
                       } ${
                         active
-                          ? "bg-[rgba(139,92,246,0.12)] text-[#A78BFA]"
-                          : "text-[#A1A1AA] hover:bg-[#1D222D] hover:text-[#F4F4F5]"
+                          ? "bg-[#635BFF]/[0.08] text-[#635BFF]"
+                          : "text-[#737373] hover:bg-[#F4F4F5] hover:text-[#171717]"
                       }`}
                     >
                       <Icon className="h-4 w-4 shrink-0" />
@@ -251,24 +238,27 @@ export function AppShell({
 
             <div className="space-y-0.5">
               {!isCompact && (
-                <div className="px-2 pb-1 text-[10px] font-semibold uppercase tracking-wider text-[#71717A]">
+                <div className="px-2 pb-1 text-[10px] font-semibold uppercase tracking-wider text-[#A3A3A3]">
                   Workspace
                 </div>
               )}
               {workspaceNav.map((item) => {
                 const Icon = item.icon;
-                const active = pathname === item.href;
+                const active =
+                  pathname === item.href ||
+                  (item.label === "Settings" &&
+                    (pathname.includes("/settings") || pathname === "/team"));
                 const link = (
                   <Link
                     key={item.href}
                     href={item.href}
                     onClick={() => setMobileOpen(false)}
-                    className={`flex items-center gap-2.5 rounded-md px-2.5 py-1.5 text-[13px] font-medium transition-colors ${
+                    className={`flex items-center gap-2.5 rounded-md px-2.5 py-1.5 text-[13px] font-medium transition-colors duration-150 ${
                       isCompact ? "justify-center" : ""
                     } ${
                       active
-                        ? "bg-[rgba(139,92,246,0.12)] text-[#A78BFA]"
-                        : "text-[#A1A1AA] hover:bg-[#1D222D] hover:text-[#F4F4F5]"
+                        ? "bg-[#635BFF]/[0.08] text-[#635BFF]"
+                        : "text-[#737373] hover:bg-[#F4F4F5] hover:text-[#171717]"
                     }`}
                   >
                     <Icon className="h-4 w-4 shrink-0" />
@@ -287,18 +277,18 @@ export function AppShell({
           </nav>
         </div>
 
-        <div className="border-t border-[#272D38] p-2.5">
+        <div className="border-t border-[#EAEAEA] p-2.5">
           <div
-            className={`flex items-center gap-2.5 rounded-md px-2 py-1.5 ${
+            className={`flex items-center gap-2 rounded-md px-2 py-1.5 ${
               isCompact ? "justify-center" : "justify-between"
             }`}
           >
             <div className="flex min-w-0 items-center gap-2">
-              <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#202631] text-[10px] font-semibold text-[#A78BFA]">
+              <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#635BFF]/10 text-[10px] font-semibold text-[#635BFF]">
                 {initials || "E"}
               </span>
               {!isCompact && (
-                <span className="truncate text-xs text-[#A1A1AA]">
+                <span className="truncate text-xs text-[#737373]">
                   {user?.email ?? "Loading..."}
                 </span>
               )}
@@ -315,11 +305,11 @@ export function AppShell({
   };
 
   return (
-    <div className="flex min-h-screen bg-[#0B0D12] text-[#F4F4F5]">
+    <div className="flex min-h-screen bg-[#FFFFFF] text-[#171717]">
       {/* Desktop Collapsible Sidebar */}
       <aside
-        className={`hidden shrink-0 border-r border-[#272D38] bg-[#11141B] transition-[width] duration-200 md:block ${
-          collapsed ? "w-[72px]" : "w-[248px]"
+        className={`hidden shrink-0 border-r border-[#EAEAEA] bg-[#FAFAFA] transition-[width] duration-150 md:block ${
+          collapsed ? "w-[64px]" : "w-[232px]"
         }`}
       >
         <div className="sticky top-0 h-screen">{renderSidebarBody(false)}</div>
@@ -328,11 +318,11 @@ export function AppShell({
       {/* Mobile Drawer */}
       {mobileOpen && (
         <div
-          className="fixed inset-0 z-50 flex bg-black/70 md:hidden"
+          className="fixed inset-0 z-50 flex bg-[#171717]/25 md:hidden"
           onClick={() => setMobileOpen(false)}
         >
           <aside
-            className="h-full w-[260px] border-r border-[#272D38] bg-[#11141B]"
+            className="h-full w-[248px] border-r border-[#EAEAEA] bg-[#FAFAFA]"
             onClick={(e) => e.stopPropagation()}
           >
             {renderSidebarBody(true)}
@@ -342,7 +332,7 @@ export function AppShell({
 
       {/* Main Content Area */}
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex h-13 items-center justify-between gap-4 border-b border-[#272D38] bg-[#0B0D12]/90 px-4 backdrop-blur-sm md:px-6">
+        <header className="sticky top-0 z-30 flex h-12 items-center justify-between gap-3 border-b border-[#EAEAEA] bg-[#FFFFFF]/95 px-4 backdrop-blur-xs md:px-6">
           <div className="flex min-w-0 items-center gap-2.5">
             <IconButton
               label="Open navigation"
@@ -356,44 +346,113 @@ export function AppShell({
               {breadcrumbs && breadcrumbs.length > 0 ? (
                 breadcrumbs.map((crumb, idx) => (
                   <span key={`${crumb.label}-${idx}`} className="flex items-center gap-1.5 truncate">
-                    {idx > 0 && <ChevronRight className="h-3 w-3 shrink-0 text-[#71717A]" />}
+                    {idx > 0 && <ChevronRight className="h-3 w-3 shrink-0 text-[#A3A3A3]" />}
                     {crumb.href ? (
-                      <Link href={crumb.href} className="truncate text-[#A1A1AA] hover:text-[#F4F4F5]">
+                      <Link href={crumb.href} className="truncate text-[#737373] hover:text-[#171717]">
                         {crumb.label}
                       </Link>
                     ) : (
-                      <span className="truncate font-medium text-[#F4F4F5]">{crumb.label}</span>
+                      <span className="truncate font-medium text-[#171717]">{crumb.label}</span>
                     )}
                   </span>
                 ))
               ) : (
-                <span className="truncate font-medium text-[#F4F4F5]">{title ?? "Erris"}</span>
+                <span className="truncate font-medium text-[#171717]">{title ?? "Erris"}</span>
               )}
             </nav>
           </div>
 
           <div className="flex items-center gap-2">
+            {projects.length > 0 && (
+              <div className="hidden sm:block">
+                <label htmlFor="header-project-select" className="sr-only">
+                  Project
+                </label>
+                <select
+                  id="header-project-select"
+                  value={activeProject?.id ?? ""}
+                  onChange={(e) => router.push(`/projects/${e.target.value}`)}
+                  className="h-7 rounded-md border border-[#EAEAEA] bg-[#FAFAFA] px-2 text-xs font-medium text-[#171717] transition-colors focus:border-[#635BFF] focus:outline-none"
+                >
+                  {projects.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+
+            {activeProject && (
+              <form onSubmit={handleQuickSearch} className="hidden lg:block">
+                <div className="relative">
+                  <Search className="pointer-events-none absolute left-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#A3A3A3]" />
+                  <input
+                    type="search"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder="Search issues..."
+                    aria-label="Search issues"
+                    className="h-7 w-44 rounded-md border border-[#EAEAEA] bg-[#FAFAFA] pl-7 pr-2 text-xs text-[#171717] placeholder:text-[#A3A3A3] transition-colors focus:w-56 focus:border-[#635BFF] focus:bg-[#FFFFFF] focus:outline-none"
+                  />
+                </div>
+              </form>
+            )}
+
             {headerActions}
+
+            <Dropdown
+              trigger={
+                <IconButton label="Notifications">
+                  <Bell className="h-4 w-4" />
+                </IconButton>
+              }
+            >
+              <div className="px-2.5 py-2">
+                <div className="text-xs font-medium text-[#171717]">Notifications</div>
+                <p className="mt-1 text-[11px] text-[#737373]">
+                  {activeProject
+                    ? `Monitoring ${activeProject.name}. View recent issues for activity.`
+                    : "Select or create a project to monitor errors."}
+                </p>
+                {activeProject && (
+                  <Link
+                    href={`/projects/${activeProject.id}/issues`}
+                    className="mt-2 inline-block text-[11px] font-medium text-[#635BFF] hover:text-[#5146E5]"
+                  >
+                    Open issues →
+                  </Link>
+                )}
+              </div>
+            </Dropdown>
+
             <Dropdown
               trigger={
                 <button
                   type="button"
                   aria-label="Account menu"
-                  className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-[#272D38] bg-[#171B24] text-[11px] font-semibold text-[#A78BFA] hover:border-[#8B5CF6]/50"
+                  className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-[#EAEAEA] bg-[#F7F7F8] text-[11px] font-semibold text-[#635BFF] transition-colors hover:border-[#635BFF]/40"
                 >
                   {initials || "E"}
                 </button>
               }
             >
-              <div className="border-b border-[#272D38] px-2.5 py-2">
-                <div className="truncate text-xs font-medium text-[#F4F4F5]">
+              <div className="border-b border-[#EAEAEA] px-2.5 py-2">
+                <div className="truncate text-xs font-medium text-[#171717]">
                   {user?.full_name || "Developer"}
                 </div>
-                <div className="truncate text-[11px] text-[#71717A]">{user?.email}</div>
+                <div className="truncate text-[11px] text-[#737373]">{user?.email}</div>
               </div>
               <Link
+                href="/settings/account"
+                className="mt-1 flex items-center gap-2 rounded px-2.5 py-1.5 text-xs text-[#737373] hover:bg-[#F7F7F8] hover:text-[#171717]"
+              >
+                <ShieldCheck className="h-3.5 w-3.5" />
+                Account & Providers
+              </Link>
+              <Link
                 href="/team"
-                className="mt-1 flex items-center gap-2 rounded px-2.5 py-1.5 text-xs text-[#A1A1AA] hover:bg-[#1D222D] hover:text-[#F4F4F5]"
+                className="flex items-center gap-2 rounded px-2.5 py-1.5 text-xs text-[#737373] hover:bg-[#F7F7F8] hover:text-[#171717]"
               >
                 <Users className="h-3.5 w-3.5" />
                 Team Management
@@ -401,7 +460,7 @@ export function AppShell({
               <button
                 type="button"
                 onClick={handleLogout}
-                className="flex w-full items-center gap-2 rounded px-2.5 py-1.5 text-left text-xs text-[#EF5350] hover:bg-[#EF5350]/10"
+                className="flex w-full items-center gap-2 rounded px-2.5 py-1.5 text-left text-xs text-[#DC2626] hover:bg-[#DC2626]/8"
               >
                 <LogOut className="h-3.5 w-3.5" />
                 Sign out
@@ -410,7 +469,7 @@ export function AppShell({
           </div>
         </header>
 
-        <main className="mx-auto w-full max-w-[1360px] flex-1 px-4 py-6 md:px-6">{children}</main>
+        <main className="mx-auto w-full max-w-[1320px] flex-1 px-4 py-6 md:px-6">{children}</main>
       </div>
     </div>
   );
