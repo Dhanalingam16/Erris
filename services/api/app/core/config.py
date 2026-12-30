@@ -21,7 +21,17 @@ class Settings(BaseSettings):
     api_key_pepper: str = "dev-pepper-change-in-production"
     jwt_secret_key: str = "dev-jwt-secret-change-in-production-32bytes"
     jwt_access_token_expire_minutes: int = 60
+    session_refresh_expire_days: int = 14
     cors_origins: list[str] = ["http://localhost:3000"]
+    frontend_url: str = "http://localhost:3000"
+
+    google_client_id: str = ""
+    google_client_secret: str = ""
+    google_redirect_uri: str = "http://localhost:8000/api/v1/auth/oauth/google/callback"
+
+    github_oauth_client_id: str = ""
+    github_oauth_client_secret: str = ""
+    github_oauth_redirect_uri: str = "http://localhost:8000/api/v1/auth/oauth/github/callback"
 
     llm_provider: str = "openai"
     llm_api_key: str = ""

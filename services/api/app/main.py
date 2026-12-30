@@ -10,6 +10,7 @@ from app.api.health import router as health_router
 from app.api.v1.auth import router as auth_router
 from app.api.v1.events import router as events_router
 from app.api.v1.issues import router as issues_router
+from app.api.v1.oauth import router as oauth_router
 from app.api.v1.orgs import router as orgs_router
 from app.core.config import Settings, get_settings
 from app.database.session import create_engine_and_sessionmaker
@@ -67,10 +68,11 @@ def create_app(
         allow_origins=resolved_settings.cors_origins,
         allow_credentials=True,
         allow_methods=["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
-        allow_headers=["Authorization", "Content-Type", "X-Erris-Key", "X-Erris-SDK"],
+        allow_headers=["Authorization", "Content-Type", "X-Erris-Key", "X-Erris-SDK", "X-Erris-CSRF"],
     )
     app.include_router(health_router)
     app.include_router(auth_router)
+    app.include_router(oauth_router)
     app.include_router(orgs_router)
     app.include_router(issues_router)
     app.include_router(events_router)
