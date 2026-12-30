@@ -1,7 +1,10 @@
-from collections import deque
-from datetime import datetime, timezone
 import re
 import threading
+from collections import deque
+from collections.abc import Iterator
+from contextlib import contextmanager
+from contextvars import ContextVar
+from datetime import datetime, timezone
 from typing import Any
 
 REDACTED = "[REDACTED]"
@@ -34,12 +37,21 @@ DEFAULT_DENYLIST_KEYS = frozenset(
         "cvc",
         "ssn",
         "pin",
+        "session_id",
+        "sessionid",
     }
 )
 
 _EMAIL_RE = re.compile(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b")
 _BEARER_RE = re.compile(r"\bBearer\s+[A-Za-z0-9\-._~+/]+=*", re.IGNORECASE)
-_JWT_RE = re.compile(r"\beyJ[A-Za-z0-9_-]{4,}\.eyJ[A-Za-z0-9_-]{4,}\.[A-Za-z0-9_-]{4,}\b")
+_JWT_RE = re.compile(
+    r"\beyJ[A-Za-z0-9_-]{4,}\.eyJ[A-Za-z0-9_-]{4,}\.[A-Za-z0-9_-]{4,}\b"
+)
+_ERRIS_KEY_RE = re.compile(r"\berris_(?:live|test)_[A-Za-z0-9_-]{8,}\b")
+_QUERY_SECRET_RE = re.compile(
+    r"([?&](?:token|api_key|apikey|access_token|refresh_token|password|passwd|secret|code|session_id)=)([^&\s#]+)",
+    re.IGNORECASE,
+)
 _CARD_RE = re.compile(r"\b(?:\d[ -]*?){13,19}\b")
 
 
@@ -59,10 +71,19 @@ def _luhn_check(digits: str) -> bool:
     return total % 10 == 0
 
 
-def scrub_string(value: str, max_length: int = 4096) -> str:
+def scrub_string(
+    value: str,
+    max_length: int = 4096,
+    custom_patterns: tuple[re.Pattern[str], ...] = (),
+) -> str:
     out = _BEARER_RE.sub(f"Bearer {REDACTED}", value)
     out = _JWT_RE.sub(REDACTED, out)
+    out = _ERRIS_KEY_RE.sub(REDACTED, out)
+    out = _QUERY_SECRET_RE.sub(rf"\1{REDACTED}", out)
     out = _EMAIL_RE.sub(REDACTED, out)
+
+    for pattern in custom_patterns:
+        out = pattern.sub(REDACTED, out)
 
     def _replace_card(match: re.Match[str]) -> str:
         digits = re.sub(r"[^0-9]", "", match.group(0))
@@ -84,12 +105,18 @@ class PiiScrubber:
         max_depth: int = 8,
         max_string_length: int = 4096,
         extra_deny_keys: tuple[str, ...] = (),
+        custom_patterns: tuple[str, ...] = (),
     ) -> None:
         self._max_depth = max(1, max_depth)
         self._max_string_length = max(64, max_string_length)
         self._deny_keys = frozenset(
-            {k.lower().strip() for k in (*DEFAULT_DENYLIST_KEYS, *extra_deny_keys) if k.strip()}
+            {
+                k.lower().strip()
+                for k in (*DEFAULT_DENYLIST_KEYS, *extra_deny_keys)
+                if k.strip()
+            }
         )
+        self._custom_patterns = tuple(re.compile(p) for p in custom_patterns if p)
 
     def _is_denied_key(self, key: str) -> bool:
         normalized = key.lower().strip()
@@ -104,7 +131,7 @@ class PiiScrubber:
         if value is None or isinstance(value, (bool, int, float)):
             return value
         if isinstance(value, str):
-            return scrub_string(value, self._max_string_length)
+            return scrub_string(value, self._max_string_length, self._custom_patterns)
         if isinstance(value, datetime):
             return value.isoformat()
         if depth >= self._max_depth:
@@ -145,10 +172,12 @@ class PiiScrubber:
         if isinstance(value, BaseException):
             return {
                 "name": type(value).__name__,
-                "message": scrub_string(str(value), self._max_string_length),
+                "message": scrub_string(
+                    str(value), self._max_string_length, self._custom_patterns
+                ),
             }
 
-        return scrub_string(str(value), self._max_string_length)
+        return scrub_string(str(value), self._max_string_length, self._custom_patterns)
 
 
 class BreadcrumbBuffer:
@@ -169,8 +198,15 @@ class BreadcrumbBuffer:
         data: dict[str, Any] | None = None,
         timestamp: str | None = None,
     ) -> None:
-        valid_type = breadcrumb_type if breadcrumb_type in {"http", "navigation", "manual", "lifecycle", "default"} else "default"
-        valid_level = level if level in {"fatal", "error", "warning", "info"} else "info"
+        valid_type = (
+            breadcrumb_type
+            if breadcrumb_type
+            in {"http", "navigation", "manual", "lifecycle", "default"}
+            else "default"
+        )
+        valid_level = (
+            level if level in {"fatal", "error", "warning", "info"} else "info"
+        )
         crumb: dict[str, Any] = {
             "timestamp": timestamp or datetime.now(timezone.utc).isoformat(),
             "category": category or "default",
@@ -192,3 +228,31 @@ class BreadcrumbBuffer:
     def clear(self) -> None:
         with self._lock:
             self._buffer.clear()
+
+
+_scope_var: ContextVar[dict[str, Any] | None] = ContextVar("erris_scope", default=None)
+
+
+def get_active_scope() -> dict[str, Any] | None:
+    return _scope_var.get()
+
+
+@contextmanager
+def push_scope() -> Iterator[dict[str, Any]]:
+    """Create an isolated, nestable request/task-local diagnostic scope."""
+    parent = _scope_var.get()
+    if parent is not None:
+        child: dict[str, Any] = {
+            "tags": dict(parent.get("tags") or {}),
+            "extra": dict(parent.get("extra") or {}),
+            "route": parent.get("route"),
+            "user": dict(parent["user"]) if parent.get("user") else None,
+        }
+    else:
+        child = {"tags": {}, "extra": {}, "route": None, "user": None}
+
+    token = _scope_var.set(child)
+    try:
+        yield child
+    finally:
+        _scope_var.reset(token)

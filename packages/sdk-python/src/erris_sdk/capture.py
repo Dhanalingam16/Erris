@@ -1,12 +1,12 @@
-from datetime import datetime, timezone
 import os
 import platform
 import sys
 import traceback
+from datetime import datetime, timezone
 from typing import Any
 from uuid import uuid4
 
-from erris_sdk.config import ErrisConfig, SDK_NAME, SDK_VERSION
+from erris_sdk.config import SDK_NAME, SDK_VERSION, ErrisConfig
 
 
 def _is_in_app(filename: str | None) -> bool:
@@ -108,7 +108,9 @@ def build_exception_event(
         "level": level if level in {"fatal", "error", "warning", "info"} else "error",
         "platform": config.platform,
         "environment": config.environment,
-        "exception": normalize_exception(exc, mechanism_type=mechanism_type, handled=handled),
+        "exception": normalize_exception(
+            exc, mechanism_type=mechanism_type, handled=handled
+        ),
         "breadcrumbs": breadcrumbs,
         "contexts": collect_runtime_contexts(),
         "tags": {**base_tags, **(tags or {})},

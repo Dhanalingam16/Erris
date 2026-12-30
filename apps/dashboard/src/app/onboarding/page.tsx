@@ -22,11 +22,13 @@ import { CopyButton, ErrorState, useToast } from "@/components/ui/Feedback";
 import { Tabs } from "@/components/ui/Overlay";
 import { Badge, Card } from "@/components/ui/Surface";
 
-type PlatformId = "nextjs" | "node" | "browser" | "javascript";
+type PlatformId = "nextjs" | "node" | "browser" | "javascript" | "python" | "fastapi";
 
 const PLATFORMS: Array<{ id: PlatformId; name: string; desc: string; icon: typeof Server }> = [
   { id: "nextjs", name: "Next.js", desc: "App Router & Pages Router", icon: Layers },
   { id: "node", name: "Node.js", desc: "Express, Fastify, workers", icon: Server },
+  { id: "python", name: "Python", desc: "Standalone scripts & workers", icon: Terminal },
+  { id: "fastapi", name: "FastAPI", desc: "ASGI middleware & async APIs", icon: Server },
   { id: "browser", name: "Browser", desc: "React, Vue, SPA clients", icon: Globe },
   { id: "javascript", name: "JavaScript", desc: "Universal TS/JS runtime", icon: Terminal },
 ];
@@ -167,6 +169,29 @@ init({
   platform: "browser",
   environment: "production",
 });`,
+    python: `import erris_sdk
+
+erris_sdk.init(
+    api_key=${revealKey && createdKey ? `"${createdKey}"` : 'os.environ["ERRIS_API_KEY"]'},
+    endpoint="${apiUrl}",
+    environment="production",
+    release="1.0.0",
+)`,
+    fastapi: `import os
+from fastapi import FastAPI
+import erris_sdk
+from erris_sdk.integrations.asgi import ErrisAsgiMiddleware
+
+erris_sdk.init(
+    api_key=${revealKey && createdKey ? `"${createdKey}"` : 'os.environ["ERRIS_API_KEY"]'},
+    endpoint="${apiUrl}",
+    platform="fastapi",
+    environment="production",
+    release="1.0.0",
+)
+
+app = FastAPI()
+app.add_middleware(ErrisAsgiMiddleware)`,
   };
 
   return (
@@ -383,10 +408,18 @@ init({
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-medium text-[#A1A1AA]">1. Install package</span>
-                  <CopyButton value="npm install @erris/sdk" />
+                  <CopyButton
+                    value={
+                      sdkTab === "python" || sdkTab === "fastapi"
+                        ? "pip install erris-sdk"
+                        : "npm install @erris/sdk"
+                    }
+                  />
                 </div>
                 <pre className="rounded-md border border-[#272D38] bg-[#0B0D12] px-3 py-2 text-xs text-[#F4F4F5]">
-                  npm install @erris/sdk
+                  {sdkTab === "python" || sdkTab === "fastapi"
+                    ? "pip install erris-sdk"
+                    : "npm install @erris/sdk"}
                 </pre>
               </div>
 
@@ -398,6 +431,8 @@ init({
                     { id: "nextjs-app", label: "Next.js App Router" },
                     { id: "nextjs-pages", label: "Next.js Pages Router" },
                     { id: "node", label: "Node.js" },
+                    { id: "python", label: "Python" },
+                    { id: "fastapi", label: "FastAPI" },
                     { id: "browser", label: "Browser" },
                   ]}
                 />

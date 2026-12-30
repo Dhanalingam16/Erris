@@ -1,0 +1,35 @@
+name: Publish Erris Python SDK
+
+on:
+  workflow_dispatch:
+    inputs:
+      repository:
+        description: "Target PyPI index"
+        required: true
+        default: "testpypi"
+        type: choice
+        options: [testpypi, pypi]
+
+jobs:
+  build-and-publish:
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.repository }}
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.12"
+      - name: Run tests and build distributions
+        run: |
+          cd packages/sdk-python
+          uv venv && uv pip install -e ".[dev]"
+          uv run pytest -v
+          uv build
+          uvx twine check dist/*
+      - name: Publish to PyPI via Trusted Publishing
+        uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          packages-dir: packages/sdk-python/dist
+          repository-url: ${{ inputs.repository == 'testpypi' && 'https://test.pypi.org/legacy/' || 'https://upload.pypi.org/legacy/' }}

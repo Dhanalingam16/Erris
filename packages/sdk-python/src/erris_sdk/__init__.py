@@ -1,8 +1,22 @@
-from typing import Any, Callable
+import asyncio
+from collections.abc import Callable
+from typing import Any
 
-from erris_sdk.client import ErrisClient, build_client
-from erris_sdk.config import ErrisConfig, SDK_NAME, SDK_VERSION
-from erris_sdk.context import CIRCULAR_REF, MAX_DEPTH_MARKER, REDACTED, PiiScrubber
+from erris_sdk.client import (
+    ErrisClient,
+    build_client,
+    uninstall_asyncio_hook,
+)
+from erris_sdk.client import install_asyncio_hook as _install_asyncio_hook
+from erris_sdk.config import SDK_NAME, SDK_VERSION, ErrisConfig
+from erris_sdk.context import (
+    CIRCULAR_REF,
+    MAX_DEPTH_MARKER,
+    REDACTED,
+    PiiScrubber,
+    push_scope,
+)
+from erris_sdk.integrations.logging import ErrisLoggingHandler
 from erris_sdk.transport import TransportResult
 
 _default_client: ErrisClient | None = None
@@ -10,15 +24,17 @@ _default_client: ErrisClient | None = None
 
 def init(
     *,
-    api_key: str,
-    endpoint: str,
+    api_key: str | None = None,
+    endpoint: str | None = None,
     sender: Callable[[dict[str, Any]], TransportResult] | None = None,
     **kwargs: Any,
 ) -> ErrisClient:
     global _default_client
     if _default_client is not None:
         _default_client.close()
-    _default_client = build_client(api_key=api_key, endpoint=endpoint, sender=sender, **kwargs)
+    _default_client = build_client(
+        api_key=api_key, endpoint=endpoint, sender=sender, **kwargs
+    )
     return _default_client
 
 
@@ -58,6 +74,15 @@ def set_route(route: str | None) -> None:
         _default_client.set_route(route)
 
 
+def set_user(user: dict[str, Any] | None) -> None:
+    if _default_client is not None:
+        _default_client.set_user(user)
+
+
+def install_asyncio_hook(loop: asyncio.AbstractEventLoop | None = None) -> None:
+    _install_asyncio_hook(loop=loop, client_getter=get_client)
+
+
 def flush(timeout: float | None = None) -> None:
     if _default_client is not None:
         _default_client.flush(timeout=timeout)
@@ -81,6 +106,7 @@ __all__ = [
     "CIRCULAR_REF",
     "ErrisClient",
     "ErrisConfig",
+    "ErrisLoggingHandler",
     "MAX_DEPTH_MARKER",
     "PiiScrubber",
     "REDACTED",
@@ -95,7 +121,11 @@ __all__ = [
     "get_client",
     "get_stats",
     "init",
+    "install_asyncio_hook",
+    "push_scope",
     "set_extra",
     "set_route",
     "set_tag",
+    "set_user",
+    "uninstall_asyncio_hook",
 ]

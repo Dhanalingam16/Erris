@@ -343,6 +343,11 @@ export const api = {
     }),
 
   sendTestEvent: async (apiKey: string, platform: string): Promise<{ accepted: number; batch_id: string }> => {
+    const isPython = platform === "python" || platform === "fastapi";
+    const sdkInfo = isPython
+      ? { name: "erris-python", version: "0.1.0" }
+      : { name: "@erris/sdk", version: "0.1.0" };
+
     const res = await fetch(`${API_BASE}/api/v1/events`, {
       method: "POST",
       headers: {
@@ -351,7 +356,7 @@ export const api = {
       },
       body: JSON.stringify({
         sent_at: new Date().toISOString(),
-        sdk: { name: "@erris/sdk", version: "0.1.0" },
+        sdk: sdkInfo,
         events: [
           {
             schema_version: "1.0",
@@ -368,8 +373,8 @@ export const api = {
               stacktrace: {
                 frames: [
                   {
-                    filename: "src/onboarding/test.ts",
-                    function: "sendTestEvent",
+                    filename: isPython ? "app/main.py" : "src/onboarding/test.ts",
+                    function: "send_test_event",
                     lineno: 12,
                     colno: 5,
                     in_app: true,
@@ -390,7 +395,7 @@ export const api = {
             contexts: {},
             tags: { source: "onboarding" },
             extra: {},
-            sdk: { name: "@erris/sdk", version: "0.1.0" },
+            sdk: sdkInfo,
           },
         ],
       }),

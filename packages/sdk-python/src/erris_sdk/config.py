@@ -1,5 +1,7 @@
+import os
+from collections.abc import Callable
 from dataclasses import dataclass, field
-from typing import Any, Callable
+from typing import Any
 
 SDK_NAME = "erris-python"
 SDK_VERSION = "0.1.0"
@@ -33,6 +35,7 @@ class ErrisConfig:
     shutdown_timeout_seconds: float = 2.0
     max_scrub_depth: int = 8
     scrub_keys: tuple[str, ...] = ()
+    scrub_patterns: tuple[str, ...] = ()
     capture_global_exceptions: bool = True
     before_send: Callable[[dict[str, Any]], dict[str, Any] | None] | None = None
     extra_headers: dict[str, str] = field(default_factory=dict)
@@ -40,9 +43,9 @@ class ErrisConfig:
 
 def resolve_config(
     *,
-    api_key: str,
-    endpoint: str,
-    environment: str = "production",
+    api_key: str | None = None,
+    endpoint: str | None = None,
+    environment: str | None = None,
     release: str | None = None,
     platform: str = "python",
     enabled: bool = True,
@@ -59,23 +62,39 @@ def resolve_config(
     shutdown_timeout_seconds: float = 2.0,
     max_scrub_depth: int = 8,
     scrub_keys: list[str] | tuple[str, ...] = (),
+    scrub_patterns: list[str] | tuple[str, ...] = (),
     capture_global_exceptions: bool = True,
     before_send: Callable[[dict[str, Any]], dict[str, Any] | None] | None = None,
 ) -> ErrisConfig:
-    cleaned_key = api_key.strip() if isinstance(api_key, str) else ""
-    cleaned_endpoint = endpoint.strip().rstrip("/") if isinstance(endpoint, str) else ""
+    raw_key = api_key if api_key is not None else os.environ.get("ERRIS_API_KEY", "")
+    raw_endpoint = (
+        endpoint if endpoint is not None else os.environ.get("ERRIS_ENDPOINT", "")
+    )
+    cleaned_key = raw_key.strip() if isinstance(raw_key, str) else ""
+    cleaned_endpoint = (
+        raw_endpoint.strip().rstrip("/") if isinstance(raw_endpoint, str) else ""
+    )
 
     if not cleaned_key:
         raise ValueError("Erris SDK: 'api_key' is required.")
     if not cleaned_endpoint:
         raise ValueError("Erris SDK: 'endpoint' is required.")
 
+    raw_env = (
+        environment
+        if environment is not None
+        else os.environ.get("ERRIS_ENVIRONMENT", "production")
+    )
+    raw_rel = release if release is not None else os.environ.get("ERRIS_RELEASE")
+
     return ErrisConfig(
         api_key=cleaned_key,
         endpoint=cleaned_endpoint,
         ingest_url=f"{cleaned_endpoint}/api/v1/events",
-        environment=environment.strip() or "production",
-        release=release.strip() if isinstance(release, str) and release.strip() else None,
+        environment=(raw_env or "production").strip() or "production",
+        release=raw_rel.strip()
+        if isinstance(raw_rel, str) and raw_rel.strip()
+        else None,
         platform=platform.strip() or "python",
         enabled=enabled,
         max_breadcrumbs=_clamp_int(max_breadcrumbs, 30, 100),
@@ -91,6 +110,7 @@ def resolve_config(
         shutdown_timeout_seconds=max(0.1, float(shutdown_timeout_seconds)),
         max_scrub_depth=_clamp_int(max_scrub_depth, 8, 20),
         scrub_keys=tuple(scrub_keys),
+        scrub_patterns=tuple(scrub_patterns),
         capture_global_exceptions=capture_global_exceptions,
         before_send=before_send,
     )

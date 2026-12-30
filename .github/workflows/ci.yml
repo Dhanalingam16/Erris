@@ -21,6 +21,33 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: cd packages/sdk-js && pnpm typecheck && pnpm test && pnpm build
 
+  sdk-python:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.10", "3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          enable-cache: true
+      - name: Lint, format check, and test erris-sdk
+        run: |
+          cd packages/sdk-python
+          uv venv && uv pip install -e ".[dev]"
+          uv run ruff check src tests
+          uv run ruff format --check src tests
+          uv run pytest -v
+      - name: Build and verify wheel installation
+        run: |
+          cd packages/sdk-python
+          uv build
+          uv venv /tmp/verify-erris-sdk
+          uv pip install --python /tmp/verify-erris-sdk/bin/python dist/*.whl
+          /tmp/verify-erris-sdk/bin/python -c "import erris_sdk; assert erris_sdk.SDK_NAME == 'erris-python'"
+
   python-services:
     runs-on: ubuntu-latest
     steps:
@@ -64,7 +91,7 @@ jobs:
       - run: cd apps/dashboard && ./node_modules/.bin/tsc --noEmit && ./node_modules/.bin/next build
 
   docker-build:
-    needs: [sdk-js, python-services, dashboard]
+    needs: [sdk-js, sdk-python, python-services, dashboard]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

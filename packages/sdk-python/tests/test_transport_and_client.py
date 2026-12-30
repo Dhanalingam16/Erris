@@ -3,12 +3,12 @@ import json
 import time
 
 import fakeredis.aioredis
-from fastapi.testclient import TestClient
 import pytest
-
 from app.core.config import Settings
 from app.main import create_app
 from app.security.api_key import ApiKeyRecord, InMemoryApiKeyStore
+from fastapi.testclient import TestClient
+
 import erris_sdk
 from erris_sdk.asgi import ErrisAsgiMiddleware
 from erris_sdk.config import resolve_config
@@ -56,7 +56,9 @@ def test_event_queue_backpressure_and_trimming():
 def test_batch_worker_retries_429_and_503_but_not_401():
     responses = iter(
         [
-            TransportResult(ok=False, status=429, retryable=True, retry_after_seconds=0.01),
+            TransportResult(
+                ok=False, status=429, retryable=True, retry_after_seconds=0.01
+            ),
             TransportResult(ok=False, status=503, retryable=True),
             TransportResult(ok=True, status=202, retryable=False),
         ]
@@ -130,7 +132,9 @@ def test_python_sdk_end_to_end_with_fastapi_ingestion_and_asgi():
                 json=envelope,
                 headers={"X-Erris-Key": "erris_live_py_test"},
             )
-            return TransportResult(ok=res.status_code == 202, status=res.status_code, retryable=False)
+            return TransportResult(
+                ok=res.status_code == 202, status=res.status_code, retryable=False
+            )
 
         erris_sdk.init(
             api_key="erris_live_py_test",
@@ -145,7 +149,9 @@ def test_python_sdk_end_to_end_with_fastapi_ingestion_and_asgi():
         erris_sdk.set_tag("service", "billing")
         erris_sdk.set_route("/api/charge")
         erris_sdk.set_extra("password", "raw-secret")
-        erris_sdk.add_breadcrumb(category="http", message="POST /charge for alice@example.com")
+        erris_sdk.add_breadcrumb(
+            category="http", message="POST /charge for alice@example.com"
+        )
 
         try:
             raise KeyError("missing_customer")
@@ -161,7 +167,12 @@ def test_python_sdk_end_to_end_with_fastapi_ingestion_and_asgi():
         with pytest.raises(RuntimeError, match="ASGI crash"):
             asyncio.run(
                 wrapped(
-                    {"type": "http", "method": "GET", "path": "/boom", "headers": [(b"authorization", b"Bearer secret")]},
+                    {
+                        "type": "http",
+                        "method": "GET",
+                        "path": "/boom",
+                        "headers": [(b"authorization", b"Bearer secret")],
+                    },
                     None,
                     None,
                 )
@@ -174,7 +185,9 @@ def test_python_sdk_end_to_end_with_fastapi_ingestion_and_asgi():
         first_payload = json.loads(entries[0][1]["payload"])
         assert first_payload["platform"] == "python"
         assert first_payload["extra"]["password"] == "[REDACTED]"
-        assert first_payload["breadcrumbs"][0]["message"] == "POST /charge for [REDACTED]"
+        assert (
+            first_payload["breadcrumbs"][0]["message"] == "POST /charge for [REDACTED]"
+        )
 
         second_payload = json.loads(entries[1][1]["payload"])
         assert second_payload["request"]["route"] == "/boom"

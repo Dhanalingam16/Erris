@@ -1,8 +1,10 @@
+import asyncio
 import atexit
 import sys
 import threading
+from collections.abc import Callable
 from types import TracebackType
-from typing import Any, Callable
+from typing import Any
 
 from erris_sdk.capture import (
     build_exception_event,
@@ -10,7 +12,7 @@ from erris_sdk.capture import (
     resolve_current_exception,
 )
 from erris_sdk.config import ErrisConfig, resolve_config
-from erris_sdk.context import BreadcrumbBuffer, PiiScrubber
+from erris_sdk.context import BreadcrumbBuffer, PiiScrubber, get_active_scope
 from erris_sdk.transport import BatchWorker, TransportResult
 
 
@@ -26,12 +28,14 @@ class ErrisClient:
         self._scrubber = PiiScrubber(
             max_depth=config.max_scrub_depth,
             extra_deny_keys=config.scrub_keys,
+            custom_patterns=config.scrub_patterns,
         )
         self._worker = BatchWorker(config, sender=sender)
         self._lock = threading.Lock()
         self._tags: dict[str, str] = {}
         self._extra: dict[str, Any] = {}
         self._route: str | None = None
+        self._user: dict[str, Any] | None = None
         self._closed = False
 
         self._prev_excepthook: Any = None
@@ -73,6 +77,26 @@ class ErrisClient:
             sys.excepthook = self._prev_excepthook
             self._hook_installed = False
 
+    def _snapshot_context(self) -> tuple[dict[str, str], dict[str, Any], str | None]:
+        with self._lock:
+            tags = dict(self._tags)
+            extra = dict(self._extra)
+            route = self._route
+            user = dict(self._user) if self._user else None
+
+        scope = get_active_scope()
+        if scope is not None:
+            tags.update(scope.get("tags") or {})
+            extra.update(scope.get("extra") or {})
+            if scope.get("route") is not None:
+                route = scope["route"]
+            if scope.get("user") is not None:
+                user = dict(scope["user"])
+
+        if user is not None:
+            extra["user"] = user
+        return tags, extra, route
+
     def capture_exception(
         self,
         exc: BaseException | None = None,
@@ -91,10 +115,7 @@ class ErrisClient:
             resolved = resolve_current_exception(exc)
             if resolved is None:
                 return None
-            with self._lock:
-                base_tags = dict(self._tags)
-                base_extra = dict(self._extra)
-                base_route = self._route
+            base_tags, base_extra, base_route = self._snapshot_context()
             event = build_exception_event(
                 resolved,
                 config=self.config,
@@ -127,10 +148,7 @@ class ErrisClient:
         if not self.config.enabled or self._closed:
             return None
         try:
-            with self._lock:
-                base_tags = dict(self._tags)
-                base_extra = dict(self._extra)
-                base_route = self._route
+            base_tags, base_extra, base_route = self._snapshot_context()
             event = build_message_event(
                 message,
                 config=self.config,
@@ -158,7 +176,6 @@ class ErrisClient:
             if candidate is None:
                 return None
 
-        # Scrub PII BEFORE queue insertion
         scrubbed = self._scrubber.scrub(candidate)
         queued = self._worker.enqueue(scrubbed)
         return str(scrubbed["event_id"]) if queued else None
@@ -185,27 +202,50 @@ class ErrisClient:
             pass
 
     def set_tag(self, key: str, value: str) -> None:
+        scope = get_active_scope()
+        if scope is not None:
+            scope["tags"][str(key)] = str(value)
+            return
         with self._lock:
             self._tags[str(key)] = str(value)
 
     def set_extra(self, key: str, value: Any) -> None:
+        scope = get_active_scope()
+        if scope is not None:
+            scope["extra"][str(key)] = value
+            return
         with self._lock:
             self._extra[str(key)] = value
 
     def set_route(self, route: str | None) -> None:
+        scope = get_active_scope()
+        if scope is not None:
+            scope["route"] = route
+            return
         with self._lock:
             self._route = route
 
+    def set_user(self, user: dict[str, Any] | None) -> None:
+        scope = get_active_scope()
+        if scope is not None:
+            scope["user"] = dict(user) if user else None
+            return
+        with self._lock:
+            self._user = dict(user) if user else None
+
     def flush(self, timeout: float | None = None) -> None:
+        if self._closed:
+            return
         try:
             self._worker.flush(timeout=timeout)
         except Exception:
             pass
 
     def close(self, timeout: float | None = None) -> None:
-        if self._closed:
-            return
-        self._closed = True
+        with self._lock:
+            if self._closed:
+                return
+            self._closed = True
         self._uninstall_excepthook()
         try:
             self._worker.shutdown(timeout=timeout)
@@ -218,10 +258,67 @@ class ErrisClient:
 
 def build_client(
     *,
-    api_key: str,
-    endpoint: str,
+    api_key: str | None = None,
+    endpoint: str | None = None,
     sender: Callable[[dict[str, Any]], TransportResult] | None = None,
     **kwargs: Any,
 ) -> ErrisClient:
     cfg = resolve_config(api_key=api_key, endpoint=endpoint, **kwargs)
     return ErrisClient(cfg, sender=sender)
+
+
+_loop_handlers: dict[int, tuple[asyncio.AbstractEventLoop, Any]] = {}
+
+
+def install_asyncio_hook(
+    loop: asyncio.AbstractEventLoop | None = None,
+    client_getter: Callable[[], ErrisClient | None] | None = None,
+) -> None:
+    """Attach an exception handler to an asyncio loop while preserving the previous handler."""
+    target_loop = loop or asyncio.get_running_loop()
+    loop_id = id(target_loop)
+    if loop_id in _loop_handlers:
+        return
+
+    previous_handler = target_loop.get_exception_handler()
+    _loop_handlers[loop_id] = (target_loop, previous_handler)
+
+    def _erris_loop_handler(
+        ev_loop: asyncio.AbstractEventLoop,
+        context: dict[str, Any],
+    ) -> None:
+        try:
+            exc = context.get("exception")
+            active_client = client_getter() if client_getter else None
+            if active_client is not None:
+                if isinstance(exc, BaseException):
+                    active_client.capture_exception(
+                        exc,
+                        level="error",
+                        mechanism_type="asyncio",
+                        handled=False,
+                        extra={"asyncio_message": context.get("message", "")},
+                    )
+                elif context.get("message"):
+                    active_client.capture_message(
+                        str(context["message"]),
+                        level="error",
+                    )
+        except Exception:
+            pass
+
+        if previous_handler is not None:
+            previous_handler(ev_loop, context)
+        else:
+            ev_loop.default_exception_handler(context)
+
+    target_loop.set_exception_handler(_erris_loop_handler)
+
+
+def uninstall_asyncio_hook(loop: asyncio.AbstractEventLoop | None = None) -> None:
+    """Restore the previous exception handler on the given (or running) asyncio loop."""
+    target_loop = loop or asyncio.get_running_loop()
+    entry = _loop_handlers.pop(id(target_loop), None)
+    if entry is not None:
+        _, previous_handler = entry
+        target_loop.set_exception_handler(previous_handler)

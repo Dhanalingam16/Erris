@@ -1,16 +1,17 @@
-from collections import deque
-from dataclasses import dataclass
-from datetime import datetime, timezone
-from email.utils import parsedate_to_datetime
 import json
 import random
 import threading
 import time
-from typing import Any, Callable
 import urllib.error
 import urllib.request
+from collections import deque
+from collections.abc import Callable
+from dataclasses import dataclass
+from datetime import datetime, timezone
+from email.utils import parsedate_to_datetime
+from typing import Any
 
-from erris_sdk.config import ErrisConfig, SDK_NAME, SDK_VERSION
+from erris_sdk.config import SDK_NAME, SDK_VERSION, ErrisConfig
 
 _MAX_RETRY_AFTER_SECONDS = 60.0
 
@@ -42,7 +43,9 @@ def parse_retry_after(header_value: str | None) -> float | None:
         pass
     try:
         dt = parsedate_to_datetime(trimmed)
-        delta = (dt.astimezone(timezone.utc) - datetime.now(timezone.utc)).total_seconds()
+        delta = (
+            dt.astimezone(timezone.utc) - datetime.now(timezone.utc)
+        ).total_seconds()
         return max(0.0, min(delta, _MAX_RETRY_AFTER_SECONDS))
     except (TypeError, ValueError):
         return None
@@ -76,7 +79,9 @@ class EventQueue:
 
     def enqueue(self, event: dict[str, Any]) -> bool:
         try:
-            serialized = json.dumps(event, separators=(",", ":"), default=str).encode("utf-8")
+            serialized = json.dumps(event, separators=(",", ":"), default=str).encode(
+                "utf-8"
+            )
         except Exception:
             with self._lock:
                 self._dropped += 1
@@ -92,7 +97,9 @@ class EventQueue:
                 "breadcrumbs": list(event.get("breadcrumbs") or [])[-5:],
             }
             try:
-                serialized = json.dumps(candidate, separators=(",", ":"), default=str).encode("utf-8")
+                serialized = json.dumps(
+                    candidate, separators=(",", ":"), default=str
+                ).encode("utf-8")
                 size = len(serialized)
             except Exception:
                 with self._lock:
@@ -156,7 +163,9 @@ class HttpTransport:
 
     def send(self, envelope: dict[str, Any]) -> TransportResult:
         try:
-            body = json.dumps(envelope, separators=(",", ":"), default=str).encode("utf-8")
+            body = json.dumps(envelope, separators=(",", ":"), default=str).encode(
+                "utf-8"
+            )
         except Exception as exc:
             return TransportResult(ok=False, retryable=False, error=str(exc))
 
@@ -174,9 +183,13 @@ class HttpTransport:
         try:
             with urllib.request.urlopen(req, timeout=self._timeout) as resp:
                 status = getattr(resp, "status", 202)
-                return TransportResult(ok=200 <= status < 300, status=status, retryable=False)
+                return TransportResult(
+                    ok=200 <= status < 300, status=status, retryable=False
+                )
         except urllib.error.HTTPError as exc:
-            retry_after = parse_retry_after(exc.headers.get("Retry-After") if exc.headers else None)
+            retry_after = parse_retry_after(
+                exc.headers.get("Retry-After") if exc.headers else None
+            )
             return TransportResult(
                 ok=False,
                 status=exc.code,
@@ -234,10 +247,16 @@ class BatchWorker:
         self._flush_done.clear()
         with self._cond:
             self._cond.notify_all()
-        self._flush_done.wait(timeout=timeout if timeout is not None else self._config.shutdown_timeout_seconds)
+        self._flush_done.wait(
+            timeout=timeout
+            if timeout is not None
+            else self._config.shutdown_timeout_seconds
+        )
 
     def shutdown(self, timeout: float | None = None) -> None:
-        effective_timeout = timeout if timeout is not None else self._config.shutdown_timeout_seconds
+        effective_timeout = (
+            timeout if timeout is not None else self._config.shutdown_timeout_seconds
+        )
         self.flush(timeout=effective_timeout)
         with self._cond:
             self._closed = True
@@ -256,17 +275,25 @@ class BatchWorker:
 
     def _run_loop(self) -> None:
         while True:
-            with self._cond:
-                if not self._closed and self._queue.size() < self._config.max_batch_size:
-                    wait_for = self._next_wait_seconds()
-                    self._cond.wait(timeout=wait_for)
-                should_stop = self._closed and self._queue.size() == 0
+            try:
+                with self._cond:
+                    if (
+                        not self._closed
+                        and self._queue.size() < self._config.max_batch_size
+                    ):
+                        wait_for = self._next_wait_seconds()
+                        self._cond.wait(timeout=wait_for)
+                    should_stop = self._closed and self._queue.size() == 0
 
-            self._drain_and_send()
-            self._flush_done.set()
+                self._drain_and_send()
+                self._flush_done.set()
 
-            if should_stop:
-                break
+                if should_stop:
+                    break
+            except Exception:
+                self._flush_done.set()
+                if self._closed:
+                    break
 
     def _next_wait_seconds(self) -> float:
         wait = self._config.flush_interval_seconds
