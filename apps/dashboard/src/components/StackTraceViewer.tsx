@@ -1,82 +1,145 @@
 "use client";
 
+import { useState } from "react";
+import { ChevronDown, ChevronRight } from "lucide-react";
+import { CopyButton } from "@/components/ui/Feedback";
+import { Tabs } from "@/components/ui/Overlay";
+import { Badge, Card, SectionHeader } from "@/components/ui/Surface";
 import type { Breadcrumb, ErrisEvent } from "@/lib/api";
 
 export function StackTraceViewer({ event }: { event: ErrisEvent }) {
   const frames = event.stacktrace?.frames ?? [];
   const breadcrumbs: Breadcrumb[] = event.breadcrumbs ?? [];
+  const [expandedFrame, setExpandedFrame] = useState<number | null>(0);
+  const [contextTab, setContextTab] = useState("breadcrumbs");
+
+  const stackText = frames
+    .map(
+      (f) =>
+        `  at ${f.function || "<anonymous>"} (${f.filename || "<unknown>"}${
+          f.lineno !== undefined ? `:${f.lineno}` : ""
+        }${f.colno !== undefined ? `:${f.colno}` : ""})`,
+    )
+    .join("\n");
 
   return (
-    <div className="space-y-6">
-      <section className="rounded-lg border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900">
-        <h3 className="text-sm font-semibold">Stack Trace</h3>
+    <div className="space-y-4">
+      <Card className="p-4">
+        <SectionHeader
+          title="Stack Trace"
+          description={`${frames.length} captured frames`}
+          actions={
+            frames.length > 0 ? (
+              <CopyButton value={`${event.exception_type}: ${event.exception_value}\n${stackText}`} label="Copy trace" />
+            ) : undefined
+          }
+        />
+
         {frames.length === 0 ? (
-          <p className="mt-3 text-sm text-zinc-500">No stack frames captured for this event.</p>
+          <p className="mt-3 text-xs text-[#71717A]">No stack frames captured for this event.</p>
         ) : (
-          <ul className="mt-3 divide-y divide-zinc-100 rounded-md border border-zinc-200 dark:divide-zinc-800 dark:border-zinc-800">
-            {frames.map((frame, idx) => (
-              <li
-                key={`${frame.filename ?? "unknown"}-${idx}`}
-                className={`flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-xs font-mono ${
-                  frame.in_app
-                    ? "bg-indigo-50/50 dark:bg-indigo-950/20"
-                    : "text-zinc-500 dark:text-zinc-400"
-                }`}
-              >
-                <span className="font-semibold text-zinc-900 dark:text-zinc-100">
-                  {frame.function || "<anonymous>"}
-                </span>
-                <span>
-                  {frame.filename || "<unknown>"}
-                  {frame.lineno !== undefined ? `:${frame.lineno}` : ""}
-                  {frame.colno !== undefined ? `:${frame.colno}` : ""}
-                </span>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-
-      <section className="rounded-lg border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900">
-        <h3 className="text-sm font-semibold">Sanitized Breadcrumbs ({breadcrumbs.length})</h3>
-        {breadcrumbs.length === 0 ? (
-          <p className="mt-3 text-sm text-zinc-500">No breadcrumbs recorded.</p>
-        ) : (
-          <ul className="mt-3 space-y-2">
-            {breadcrumbs.map((crumb, idx) => (
-              <li
-                key={`${crumb.timestamp}-${idx}`}
-                className="flex flex-col gap-1 rounded-md border border-zinc-200 px-3 py-2 text-xs dark:border-zinc-800 sm:flex-row sm:items-center sm:justify-between"
-              >
-                <div>
-                  <span className="mr-2 rounded bg-zinc-100 px-1.5 py-0.5 font-mono text-[11px] dark:bg-zinc-800">
-                    {crumb.category}
-                  </span>
-                  <span>{crumb.message || crumb.type}</span>
+          <div className="mt-3 divide-y divide-[#272D38] overflow-hidden rounded-md border border-[#272D38] bg-[#0B0D12]">
+            {frames.map((frame, idx) => {
+              const isOpen = expandedFrame === idx;
+              return (
+                <div key={`${frame.filename ?? "unknown"}-${idx}`}>
+                  <button
+                    type="button"
+                    onClick={() => setExpandedFrame(isOpen ? null : idx)}
+                    className={`flex w-full flex-wrap items-center justify-between gap-2 px-3 py-2 text-left font-mono text-xs transition-colors hover:bg-[#1D222D] ${
+                      frame.in_app ? "bg-[rgba(139,92,246,0.06)]" : ""
+                    }`}
+                  >
+                    <div className="flex min-w-0 items-center gap-2">
+                      {isOpen ? (
+                        <ChevronDown className="h-3.5 w-3.5 shrink-0 text-[#71717A]" />
+                      ) : (
+                        <ChevronRight className="h-3.5 w-3.5 shrink-0 text-[#71717A]" />
+                      )}
+                      <span className="truncate font-semibold text-[#F4F4F5]">
+                        {frame.function || "<anonymous>"}
+                      </span>
+                      {frame.in_app && <Badge tone="primary">in-app</Badge>}
+                    </div>
+                    <span className="truncate text-[#A1A1AA]">
+                      {frame.filename || "<unknown>"}
+                      {frame.lineno !== undefined ? `:${frame.lineno}` : ""}
+                      {frame.colno !== undefined ? `:${frame.colno}` : ""}
+                    </span>
+                  </button>
+                  {isOpen && (
+                    <div className="border-t border-[#272D38] bg-[#11141B] px-8 py-2.5 font-mono text-[11px] text-[#A1A1AA]">
+                      <div>File: {frame.filename || "unknown"}</div>
+                      <div>
+                        Function: {frame.function || "<anonymous>"} · Line: {frame.lineno ?? "—"} · Col:{" "}
+                        {frame.colno ?? "—"} · In-App: {frame.in_app ? "true" : "false"}
+                      </div>
+                    </div>
+                  )}
                 </div>
-                <span className="font-mono text-[11px] text-zinc-500">
-                  {new Date(crumb.timestamp).toLocaleTimeString()}
-                </span>
-              </li>
-            ))}
-          </ul>
+              );
+            })}
+          </div>
         )}
-      </section>
+      </Card>
 
-      <section className="grid gap-4 md:grid-cols-2">
-        <div className="rounded-lg border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900">
-          <h3 className="text-sm font-semibold">Tags & Contexts</h3>
-          <pre className="mt-3 overflow-x-auto rounded bg-zinc-100 p-3 text-xs dark:bg-zinc-950">
-            {JSON.stringify({ tags: event.tags, contexts: event.contexts }, null, 2)}
+      <Card className="p-4">
+        <Tabs
+          activeId={contextTab}
+          onChange={setContextTab}
+          items={[
+            { id: "breadcrumbs", label: "Breadcrumbs", count: breadcrumbs.length },
+            { id: "request", label: "Request & Environment" },
+            { id: "tags", label: "Tags & Extra" },
+          ]}
+        />
+
+        {contextTab === "breadcrumbs" && (
+          <div className="mt-3">
+            {breadcrumbs.length === 0 ? (
+              <p className="text-xs text-[#71717A]">No breadcrumbs recorded for this event.</p>
+            ) : (
+              <ul className="divide-y divide-[#272D38] rounded-md border border-[#272D38] bg-[#0B0D12]">
+                {breadcrumbs.map((crumb, idx) => (
+                  <li
+                    key={`${crumb.timestamp}-${idx}`}
+                    className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-xs"
+                  >
+                    <div className="flex items-center gap-2">
+                      <Badge tone="neutral">{crumb.category}</Badge>
+                      <span className="text-[#F4F4F5]">{crumb.message || crumb.type}</span>
+                    </div>
+                    <span className="font-mono text-[11px] text-[#71717A]">
+                      {new Date(crumb.timestamp).toLocaleTimeString()}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        )}
+
+        {contextTab === "request" && (
+          <pre className="mt-3 overflow-x-auto rounded-md border border-[#272D38] bg-[#0B0D12] p-3 text-xs text-[#A1A1AA]">
+            {JSON.stringify(
+              {
+                environment: event.environment,
+                route: event.route,
+                request: event.request,
+                contexts: event.contexts,
+              },
+              null,
+              2,
+            )}
           </pre>
-        </div>
-        <div className="rounded-lg border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900">
-          <h3 className="text-sm font-semibold">Request & Extra (Sanitized)</h3>
-          <pre className="mt-3 overflow-x-auto rounded bg-zinc-100 p-3 text-xs dark:bg-zinc-950">
-            {JSON.stringify({ request: event.request, extra: event.extra }, null, 2)}
+        )}
+
+        {contextTab === "tags" && (
+          <pre className="mt-3 overflow-x-auto rounded-md border border-[#272D38] bg-[#0B0D12] p-3 text-xs text-[#A1A1AA]">
+            {JSON.stringify({ tags: event.tags, extra: event.extra }, null, 2)}
           </pre>
-        </div>
-      </section>
+        )}
+      </Card>
     </div>
   );
 }

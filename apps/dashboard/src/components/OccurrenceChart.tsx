@@ -1,43 +1,69 @@
 "use client";
 
-import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import {
+  Bar,
+  BarChart,
+  CartesianGrid,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from "recharts";
+import { Card, SectionHeader } from "@/components/ui/Surface";
 
 export interface ChartPoint {
   label: string;
   count: number;
 }
 
-export function OccurrenceChart({ data, title }: { data: ChartPoint[]; title: string }) {
-  if (data.length === 0) {
-    return (
-      <div className="rounded-lg border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900">
-        <h2 className="text-sm font-medium text-zinc-500 dark:text-zinc-400">{title}</h2>
-        <p className="mt-4 text-sm text-zinc-500">No occurrence data recorded yet.</p>
-      </div>
-    );
-  }
-
+export function OccurrenceChart({
+  data,
+  title,
+  description,
+}: {
+  data: ChartPoint[];
+  title: string;
+  description?: string;
+}) {
   return (
-    <div className="rounded-lg border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900">
-      <h2 className="mb-4 text-sm font-medium text-zinc-500 dark:text-zinc-400">{title}</h2>
-      <div className="h-48 w-full">
-        <ResponsiveContainer width="100%" height="100%">
-          <BarChart data={data}>
-            <XAxis dataKey="label" tick={{ fontSize: 11 }} stroke="#71717a" />
-            <YAxis allowDecimals={false} tick={{ fontSize: 11 }} stroke="#71717a" width={32} />
-            <Tooltip
-              contentStyle={{
-                backgroundColor: "#18181b",
-                borderColor: "#3f3f46",
-                borderRadius: "6px",
-                fontSize: "12px",
-                color: "#f4f4f5",
-              }}
-            />
-            <Bar dataKey="count" fill="#6366f1" radius={[4, 4, 0, 0]} />
-          </BarChart>
-        </ResponsiveContainer>
-      </div>
-    </div>
+    <Card className="p-4">
+      <SectionHeader title={title} description={description} />
+      {data.length === 0 ? (
+        <div className="mt-4 flex h-44 items-center justify-center rounded-md border border-dashed border-[#272D38] bg-[#0B0D12]/50 text-xs text-[#71717A]">
+          No event activity recorded yet.
+        </div>
+      ) : (
+        <div className="mt-4 h-48 w-full">
+          <ResponsiveContainer width="100%" height="100%">
+            <BarChart data={data} margin={{ top: 4, right: 8, left: -16, bottom: 0 }}>
+              <CartesianGrid stroke="#272D38" strokeDasharray="3 3" vertical={false} />
+              <XAxis
+                dataKey="label"
+                tick={{ fontSize: 11, fill: "#71717A" }}
+                axisLine={{ stroke: "#272D38" }}
+                tickLine={false}
+              />
+              <YAxis
+                allowDecimals={false}
+                tick={{ fontSize: 11, fill: "#71717A" }}
+                axisLine={false}
+                tickLine={false}
+              />
+              <Tooltip
+                cursor={{ fill: "rgba(139, 92, 246, 0.08)" }}
+                contentStyle={{
+                  backgroundColor: "#202631",
+                  borderColor: "#272D38",
+                  borderRadius: "6px",
+                  fontSize: "12px",
+                  color: "#F4F4F5",
+                }}
+              />
+              <Bar dataKey="count" fill="#8B5CF6" radius={[3, 3, 0, 0]} maxBarSize={36} />
+            </BarChart>
+          </ResponsiveContainer>
+        </div>
+      )}
+    </Card>
   );
 }

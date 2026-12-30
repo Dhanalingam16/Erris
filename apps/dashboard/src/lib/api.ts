@@ -257,13 +257,14 @@ export const api = {
 
   listIssues: (
     projectId: string,
-    params?: { status?: string; level?: string; q?: string; limit?: number },
+    params?: { status?: string; level?: string; q?: string; limit?: number; offset?: number },
   ) => {
     const qs = new URLSearchParams();
     if (params?.status) qs.set("status", params.status);
     if (params?.level) qs.set("level", params.level);
     if (params?.q) qs.set("q", params.q);
     if (params?.limit) qs.set("limit", String(params.limit));
+    if (params?.offset) qs.set("offset", String(params.offset));
     const suffix = qs.toString() ? `?${qs.toString()}` : "";
     return request<Issue[]>(`/api/v1/projects/${projectId}/issues${suffix}`);
   },
@@ -340,4 +341,63 @@ export const api = {
     request<void>(`/api/v1/projects/${projectId}/alerts/${alertId}`, {
       method: "DELETE",
     }),
+
+  sendTestEvent: async (apiKey: string, platform: string): Promise<{ accepted: number; batch_id: string }> => {
+    const res = await fetch(`${API_BASE}/api/v1/events`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "X-Erris-Key": apiKey,
+      },
+      body: JSON.stringify({
+        sent_at: new Date().toISOString(),
+        sdk: { name: "@erris/sdk", version: "0.1.0" },
+        events: [
+          {
+            schema_version: "1.0",
+            event_id: crypto.randomUUID(),
+            timestamp: new Date().toISOString(),
+            level: "error",
+            platform: platform === "nextjs" ? "nextjs-server" : platform,
+            environment: "development",
+            release: "0.1.0",
+            exception: {
+              type: "ErrisTestError",
+              value: "Test exception sent from Erris onboarding",
+              mechanism: { type: "manual", handled: true },
+              stacktrace: {
+                frames: [
+                  {
+                    filename: "src/onboarding/test.ts",
+                    function: "sendTestEvent",
+                    lineno: 12,
+                    colno: 5,
+                    in_app: true,
+                  },
+                ],
+              },
+            },
+            request: { method: "POST", route: "/onboarding/test" },
+            breadcrumbs: [
+              {
+                timestamp: new Date().toISOString(),
+                category: "lifecycle",
+                type: "lifecycle",
+                level: "info",
+                message: "Onboarding test event triggered",
+              },
+            ],
+            contexts: {},
+            tags: { source: "onboarding" },
+            extra: {},
+            sdk: { name: "@erris/sdk", version: "0.1.0" },
+          },
+        ],
+      }),
+    });
+    if (!res.ok) {
+      throw new ApiError(res.status, `Test ingestion failed (${res.status})`);
+    }
+    return (await res.json()) as { accepted: number; batch_id: string };
+  },
 };

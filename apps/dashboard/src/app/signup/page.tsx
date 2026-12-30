@@ -4,6 +4,10 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { api, ApiError, setStoredToken } from "@/lib/api";
+import { Button } from "@/components/ui/Button";
+import { Input } from "@/components/ui/FormControls";
+import { ErrorState } from "@/components/ui/Feedback";
+import { Card } from "@/components/ui/Surface";
 
 export default function SignupPage() {
   const router = useRouter();
@@ -29,76 +33,65 @@ export default function SignupPage() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center px-4">
-      <div className="w-full max-w-sm rounded-xl border border-zinc-200 bg-white p-6 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
-        <h1 className="text-xl font-semibold">Create your Erris account</h1>
-        <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
-          Start capturing runtime errors in minutes
-        </p>
+    <div className="flex min-h-screen items-center justify-center bg-[#0B0D12] px-4">
+      <Card className="w-full max-w-sm p-6">
+        <div className="flex items-center gap-2.5">
+          <span className="inline-flex h-7 w-7 items-center justify-center rounded-md bg-[#8B5CF6] text-xs font-bold text-white">
+            E
+          </span>
+          <div>
+            <h1 className="text-base font-semibold text-[#F4F4F5]">Create your Erris account</h1>
+            <p className="text-xs text-[#71717A]">Start monitoring errors in minutes</p>
+          </div>
+        </div>
 
         {error && (
-          <div role="alert" className="mt-4 rounded-md bg-red-500/10 px-3 py-2 text-sm text-red-500">
-            {error}
+          <div className="mt-4">
+            <ErrorState message={error} />
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="mt-5 space-y-4">
-          <div>
-            <label htmlFor="fullName" className="block text-xs font-medium text-zinc-600 dark:text-zinc-300">
-              Full name
-            </label>
-            <input
-              id="fullName"
-              type="text"
-              required
-              value={fullName}
-              onChange={(e) => setFullName(e.target.value)}
-              className="mt-1 w-full rounded-md border border-zinc-300 bg-transparent px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none dark:border-zinc-700"
-            />
-          </div>
-          <div>
-            <label htmlFor="email" className="block text-xs font-medium text-zinc-600 dark:text-zinc-300">
-              Work email
-            </label>
-            <input
-              id="email"
-              type="email"
-              required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              className="mt-1 w-full rounded-md border border-zinc-300 bg-transparent px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none dark:border-zinc-700"
-            />
-          </div>
-          <div>
-            <label htmlFor="password" className="block text-xs font-medium text-zinc-600 dark:text-zinc-300">
-              Password (min 8 chars)
-            </label>
-            <input
-              id="password"
-              type="password"
-              required
-              minLength={8}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className="mt-1 w-full rounded-md border border-zinc-300 bg-transparent px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none dark:border-zinc-700"
-            />
-          </div>
-          <button
-            type="submit"
-            disabled={loading}
-            className="w-full rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-500 disabled:opacity-50"
-          >
+        <form onSubmit={handleSubmit} className="mt-5 space-y-3.5">
+          <Input
+            id="fullName"
+            label="Full name"
+            type="text"
+            required
+            placeholder="Alex Rivera"
+            value={fullName}
+            onChange={(e) => setFullName(e.target.value)}
+          />
+          <Input
+            id="email"
+            label="Work email"
+            type="email"
+            required
+            placeholder="alex@company.com"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+          />
+          <Input
+            id="password"
+            label="Password (min 8 characters)"
+            type="password"
+            required
+            minLength={8}
+            placeholder="••••••••"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+          />
+          <Button type="submit" loading={loading} className="w-full">
             {loading ? "Creating account..." : "Create account"}
-          </button>
+          </Button>
         </form>
 
-        <p className="mt-4 text-center text-xs text-zinc-500">
+        <p className="mt-4 text-center text-xs text-[#71717A]">
           Already have an account?{" "}
-          <Link href="/login" className="text-indigo-500 hover:underline">
+          <Link href="/login" className="text-[#A78BFA] hover:underline">
             Sign in
           </Link>
         </p>
-      </div>
+      </Card>
     </div>
   );
 }
