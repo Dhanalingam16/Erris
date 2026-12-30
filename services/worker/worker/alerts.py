@@ -41,14 +41,20 @@ class HttpNotificationDispatcher:
         self._smtp_from = smtp_from
 
     async def dispatch(self, notification: AlertNotification) -> None:
+        text_msg = f"*[Erris {notification.rule_type.upper()}]* {notification.title}\n{notification.summary}"
         slack_url = notification.channels.get("slack_webhook_url")
         if isinstance(slack_url, str) and slack_url.startswith("https://"):
             async with httpx.AsyncClient(timeout=10.0) as client:
+                await client.post(slack_url, json={"text": text_msg})
+
+        slack_token = notification.channels.get("slack_bot_token")
+        slack_channel = notification.channels.get("slack_channel_id")
+        if isinstance(slack_token, str) and slack_token and isinstance(slack_channel, str) and slack_channel:
+            async with httpx.AsyncClient(timeout=10.0) as client:
                 await client.post(
-                    slack_url,
-                    json={
-                        "text": f"*[Erris {notification.rule_type.upper()}]* {notification.title}\n{notification.summary}"
-                    },
+                    "https://slack.com/api/chat.postMessage",
+                    headers={"Authorization": f"Bearer {slack_token}"},
+                    json={"channel": slack_channel, "text": text_msg},
                 )
 
         email_to = notification.channels.get("email")

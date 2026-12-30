@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { api, ApiError, setStoredToken } from "@/lib/api";
+import { api, API_BASE, ApiError, setStoredToken } from "@/lib/api";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/FormControls";
 import { ErrorState } from "@/components/ui/Feedback";
@@ -44,13 +44,34 @@ export default function LoginPage() {
           </div>
         </div>
 
+        <div className="mt-5 grid grid-cols-2 gap-2">
+          <a
+            href={`${API_BASE}/api/v1/auth/oauth/google/start`}
+            className="inline-flex h-8 items-center justify-center rounded-md border border-[#272D38] bg-[#11141B] px-3 text-xs font-medium text-[#F4F4F5] transition-colors hover:bg-[#1D222D]"
+          >
+            Continue with Google
+          </a>
+          <a
+            href={`${API_BASE}/api/v1/auth/oauth/github/start`}
+            className="inline-flex h-8 items-center justify-center rounded-md border border-[#272D38] bg-[#11141B] px-3 text-xs font-medium text-[#F4F4F5] transition-colors hover:bg-[#1D222D]"
+          >
+            Continue with GitHub
+          </a>
+        </div>
+
+        <div className="my-4 flex items-center gap-2">
+          <div className="h-px flex-1 bg-[#272D38]" />
+          <span className="text-[11px] uppercase tracking-wider text-[#71717A]">or</span>
+          <div className="h-px flex-1 bg-[#272D38]" />
+        </div>
+
         {error && (
-          <div className="mt-4">
+          <div className="mb-4">
             <ErrorState message={error} />
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="mt-5 space-y-3.5">
+        <form onSubmit={handleSubmit} className="space-y-3.5">
           <Input
             id="email"
             label="Email"

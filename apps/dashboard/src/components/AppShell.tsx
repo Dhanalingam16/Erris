@@ -12,7 +12,9 @@ import {
   Menu,
   PanelLeftClose,
   PanelLeftOpen,
+  Plug,
   Plus,
+  ShieldCheck,
   Tag,
   Users,
   X,
@@ -116,7 +118,9 @@ export function AppShell({
     : [];
 
   const workspaceNav = [
+    { href: "/integrations", label: "Integrations", icon: Plug },
     { href: "/team", label: "Team", icon: Users },
+    { href: "/settings/account", label: "Account", icon: ShieldCheck },
     { href: "/onboarding", label: "New Project", icon: Plus },
   ];
 

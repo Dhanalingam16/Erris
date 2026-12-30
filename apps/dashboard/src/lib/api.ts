@@ -1,5 +1,13 @@
-const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
+export const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 const TOKEN_KEY = "erris_access_token";
+
+export function getCookie(name: string): string | null {
+  if (typeof document === "undefined") return null;
+  const match = document.cookie
+    .split("; ")
+    .find((row) => row.startsWith(`${name}=`));
+  return match ? decodeURIComponent(match.split("=").slice(1).join("=")) : null;
+}
 
 export function getStoredToken(): string | null {
   if (typeof window === "undefined") return null;
@@ -22,6 +30,31 @@ export interface User {
   id: string;
   email: string;
   full_name: string;
+  has_password?: boolean;
+}
+
+export interface LinkedIdentity {
+  provider: string;
+  email: string;
+  email_verified: boolean;
+  created_at: string;
+}
+
+export interface UserSessionInfo {
+  id: string;
+  user_agent: string | null;
+  ip_address: string | null;
+  expires_at: string;
+  created_at: string;
+}
+
+export interface WorkspaceIntegration {
+  provider: string;
+  status: "not_connected" | "connected" | "authorization_expired" | string;
+  account_name?: string | null;
+  scopes: string[];
+  config: Record<string, unknown>;
+  updated_at?: string | null;
 }
 
 export interface OrgSummary {
@@ -157,6 +190,13 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   if (token) {
     headers.set("Authorization", `Bearer ${token}`);
   }
+  const method = (init.method ?? "GET").toUpperCase();
+  if (["POST", "PUT", "PATCH", "DELETE"].includes(method)) {
+    const csrf = getCookie("erris_csrf");
+    if (csrf) {
+      headers.set("X-Erris-CSRF", csrf);
+    }
+  }
 
   const res = await fetch(`${API_BASE}${path}`, {
     ...init,
@@ -206,6 +246,47 @@ export const api = {
   logout: () => request<void>("/api/v1/auth/logout", { method: "POST" }),
 
   me: () => request<{ user: User; organizations: OrgSummary[] }>("/api/v1/auth/me"),
+
+  listIdentities: () => request<LinkedIdentity[]>("/api/v1/auth/identities"),
+
+  startLinkProvider: (provider: "google" | "github", currentPassword?: string) =>
+    request<{ authorization_url: string }>(`/api/v1/auth/oauth/${provider}/link/start`, {
+      method: "POST",
+      body: JSON.stringify({ current_password: currentPassword ?? null }),
+    }),
+
+  unlinkProvider: (provider: string) =>
+    request<void>(`/api/v1/auth/identities/${provider}`, { method: "DELETE" }),
+
+  listSessions: () => request<UserSessionInfo[]>("/api/v1/auth/sessions"),
+
+  revokeSession: (sessionId: string) =>
+    request<void>(`/api/v1/auth/sessions/${sessionId}`, { method: "DELETE" }),
+
+  listWorkspaceIntegrations: (orgId: string) =>
+    request<WorkspaceIntegration[]>(`/api/v1/orgs/${orgId}/integrations`),
+
+  connectWorkspaceIntegration: (orgId: string, provider: "github_app" | "slack") =>
+    request<{ authorization_url: string }>(`/api/v1/orgs/${orgId}/integrations/${provider}/connect`, {
+      method: "POST",
+    }),
+
+  disconnectWorkspaceIntegration: (orgId: string, provider: string) =>
+    request<void>(`/api/v1/orgs/${orgId}/integrations/${provider}`, { method: "DELETE" }),
+
+  listGitHubAppRepos: (orgId: string) =>
+    request<Array<{ id: number; full_name: string; private: boolean; default_branch: string }>>(
+      `/api/v1/orgs/${orgId}/integrations/github_app/repositories`,
+    ),
+
+  listSlackChannels: (orgId: string) =>
+    request<Array<{ id: string; name: string }>>(`/api/v1/orgs/${orgId}/integrations/slack/channels`),
+
+  selectSlackChannel: (orgId: string, body: { channel_id: string; channel_name: string }) =>
+    request<{ channel_id: string; channel_name: string }>(
+      `/api/v1/orgs/${orgId}/integrations/slack/channel`,
+      { method: "POST", body: JSON.stringify(body) },
+    ),
 
   createOrg: (body: { name: string; slug?: string }) =>
     request<OrgSummary>("/api/v1/orgs", {
