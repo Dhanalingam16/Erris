@@ -45,18 +45,20 @@ export default function LoginPage() {
         </div>
 
         <div className="mt-5 grid grid-cols-2 gap-2">
-          <a
-            href={`${API_BASE}/api/v1/auth/oauth/google/start`}
+          <button
+            type="button"
+            onClick={() => window.location.assign(`${API_BASE}/api/v1/auth/oauth/google/start`)}
             className="inline-flex h-8 items-center justify-center rounded-md border border-[#EAEAEA] bg-[#FFFFFF] px-3 text-xs font-medium text-[#171717] transition-colors duration-150 hover:bg-[#F7F7F8]"
           >
             Google
-          </a>
-          <a
-            href={`${API_BASE}/api/v1/auth/oauth/github/start`}
+          </button>
+          <button
+            type="button"
+            onClick={() => window.location.assign(`${API_BASE}/api/v1/auth/oauth/github/start`)}
             className="inline-flex h-8 items-center justify-center rounded-md border border-[#EAEAEA] bg-[#FFFFFF] px-3 text-xs font-medium text-[#171717] transition-colors duration-150 hover:bg-[#F7F7F8]"
           >
             GitHub
-          </a>
+          </button>
         </div>
 
         <div className="my-4 flex items-center gap-2">
